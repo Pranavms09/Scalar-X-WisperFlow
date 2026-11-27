@@ -833,3 +833,67 @@ h1 {
 .total {
   border-top: 1px solid var(--line);
 }
+
+/* Step 3: sound toggle, offline strip, ready banner. */
+
+.sound {
+  min-height: var(--tap);
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.sound[aria-pressed="true"] {
+  border-color: var(--strong);
+  background: var(--strong);
+  color: #FFFFFF;
+}
+
+.offline {
+  padding: 10px var(--gutter);
+  background: var(--err-bg);
+  color: var(--err-ink);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* In the page flow under the header, so it never covers the review card. */
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px var(--gutter);
+  background: var(--ok-bg);
+  border-bottom: 2px solid var(--ok-ink);
+  color: var(--ok-ink);
+  font-size: 19px;
+  font-weight: 800;
+  animation: rise 0.2s ease-out;
+}
+
+.banner-ok {
+  min-height: var(--tap);
+  min-width: 64px;
+  padding: 0 14px;
+  border: 1px solid var(--ok-ink);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ok-ink);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner {
+    animation: none;
+  }
+}

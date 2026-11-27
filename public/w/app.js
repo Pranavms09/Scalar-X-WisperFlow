@@ -3,6 +3,7 @@
 import { boot, api, live, el, rupees } from '/js/app.js';
 import { setupMic, MIC_MSG } from '/w/mic.js';
 import { reviewCard, orderPanel, draftTotal } from '/w/review.js';
+import { setupSound, setupReadyBanner, watchConnection } from '/w/alerts.js';
 
 // Same sentences as the parser tests, so the flow works with no microphone.
 const DEMO = [
@@ -418,6 +419,9 @@ function setupControls() {
 
 setMic('idle');
 setupControls();
+setupSound(byId('sound'));
+watchConnection(byId('conn'), byId('offline'));
+const readyAlert = setupReadyBanner(byId('banner'), byId('banner-text'), byId('banner-ok'));
 const voiceOn = setupMic(ui.mic, {
   setMic,
   say,
@@ -436,6 +440,7 @@ try {
   if (voiceOn) say(MSG.start);
   live(async (event) => {
     if (event.type !== 'snapshot' && !event.type?.startsWith('order.')) return;
+    if (event.type === 'order.status' && event.data?.status === 'ready') readyAlert(event.data.tableNumber);
     await refreshTables();
     if (state.table && (event.type === 'snapshot' || event.data?.tableNumber === state.table)) await loadOpen();
     // Re-render the grid and panel only, so an open review card keeps its focus.

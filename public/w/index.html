@@ -13,10 +13,18 @@
     <div class="top-row">
       <a class="brand" href="/">Otter</a>
       <span class="role">Waiter</span>
+      <button id="sound" class="sound" type="button" aria-pressed="false">Sound off</button>
       <span id="conn" class="pill">offline</span>
     </div>
     <div id="who" class="who"></div>
   </header>
+
+  <div id="offline" class="offline" hidden>Offline. Reconnecting…</div>
+
+  <div id="banner" class="banner" role="alert" hidden>
+    <span id="banner-text"></span>
+    <button id="banner-ok" class="banner-ok" type="button">OK</button>
+  </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
