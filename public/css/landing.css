@@ -207,3 +207,4 @@ code { white-space: nowrap; font: 12px var(--mono); background: var(--paper); pa
   html { scroll-behavior: auto; }
   .dot { animation: none !important; }
 }
+[tabindex="-1"]:focus { outline: none; }
