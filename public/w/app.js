@@ -17,7 +17,10 @@ const DEMO = [
   'table two dikka masala',
   'ek butter roti do jeera rice',
   'haan',
+  'हाँ',
+  'theek hai',
   'nahi',
+  'dobara',
 ];
 
 // Server status to the word the waiter sees, and the tint that goes with it.
