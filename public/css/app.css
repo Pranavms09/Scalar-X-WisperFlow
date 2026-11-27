@@ -319,7 +319,7 @@ body.gate-open { overflow: hidden; }
 .gate-screen :focus-visible { outline: 2px solid var(--saffron); outline-offset: 3px; }
 .gate-photo { position: relative; display: flex; align-items: flex-end; overflow: hidden; padding: clamp(32px, 4vw, 48px); background: var(--ink); color: var(--paper); isolation: isolate; }
 .gate-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
-.gate-photo::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgba(27, 25, 22, 0.9) 10%, rgba(27, 25, 22, 0.55) 55%, rgba(27, 25, 22, 0.4)); }
+.gate-photo::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgba(27, 25, 22, 0.9) 8%, rgba(27, 25, 22, 0.65) 45%, rgba(27, 25, 22, 0.6)); }
 .gate-brand { display: grid; gap: 16px; max-width: 32rem; }
 .gate-mark { justify-self: start; font: 500 clamp(48px, 5vw, 60px)/1 var(--serif); letter-spacing: -0.03em; color: #fff; text-decoration: none; }
 .gate-quote { margin: 0; font: italic 400 clamp(20px, 2vw, 24px)/1.35 var(--serif); color: rgba(245, 240, 230, 0.75); text-wrap: balance; }

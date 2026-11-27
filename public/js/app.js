@@ -240,7 +240,7 @@ function signInGate(authLib) {
     switchMode);
     const screen = el('div', { class: 'gate-screen', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'gate-title' },
       el('aside', { class: 'gate-photo' },
-        el('img', { src: '/img/hero.webp', alt: '', width: '1376', height: '768' }),
+        el('img', { src: '/img/kitchen.jpg', alt: '', width: '896', height: '1200' }),
         el('div', { class: 'gate-brand' },
           el('a', { class: 'gate-mark', href: '/' }, 'Otter'),
           el('p', { class: 'gate-quote' }, '"From table murmur to kitchen screen in one tap."'),
