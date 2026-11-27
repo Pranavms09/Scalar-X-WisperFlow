@@ -199,6 +199,10 @@ code { white-space: nowrap; font: 12px var(--mono); background: var(--paper); pa
   .transcript-chip .faint { white-space: nowrap; }
 }
 
+/* Touch screens: links and pills at least 44px tall */
+@media (pointer: coarse) {
+  .pill, .text-link, .site-foot a, a.wordmark { display: inline-flex; align-items: center; min-height: 44px; }
+}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .dot { animation: none !important; }

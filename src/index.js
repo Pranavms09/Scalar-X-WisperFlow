@@ -3,7 +3,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { authConfig, verifyUser } from './auth.js';
 import { parse, score } from './parser/index.js';
-import { seedStatements, RESTAURANT } from './seed.js';
+import { seedStatements, demoOrderStatements, RESTAURANT } from './seed.js';
 import * as orders from './orders.js';
 
 export { OrderHub } from './hub.js';
@@ -32,6 +32,8 @@ app.use('/api/*', async (c, next) => {
   if (!seeded) {
     const exists = await c.env.DB.prepare('SELECT 1 FROM restaurants WHERE id = ?').bind(RESTAURANT.id).first();
     if (!exists) await c.env.DB.batch(seedStatements(c.env.DB));
+    const anyOrder = await c.env.DB.prepare('SELECT 1 FROM orders LIMIT 1').first();
+    if (!anyOrder) await c.env.DB.batch(demoOrderStatements(c.env.DB));
     seeded = true;
   }
   await next();

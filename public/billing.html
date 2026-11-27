@@ -4,22 +4,39 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Otter · Billing</title>
+  <link rel="preload" href="/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/app.css">
   <script type="module" src="/js/billing.js"></script>
 </head>
 <body>
   <header class="bar">
-    <a class="brand" href="/app.html">Otter</a>
+    <a class="brand" href="/">Otter</a>
     <span class="title">Billing</span>
     <span class="spacer"></span>
     <span id="who" class="who"></span>
     <span id="conn" class="badge">offline</span>
+    <a class="btn small" href="/app.html?switch=1">Switch role</a>
   </header>
   <main>
-    <div class="split">
-      <section class="card bill-list" aria-label="Open tables"><h2>Open tables</h2><ul id="list"></ul></section>
-      <section class="card" aria-label="Bill" id="bill"><p class="muted">Select a table.</p></section>
+    <div class="page-head">
+      <div>
+        <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Tonight at the counter</p>
+        <h1>Bills, <em>table by table.</em></h1>
+      </div>
+      <dl class="stats" id="stats"></dl>
     </div>
+    <div class="split">
+      <section class="card bill-list" aria-labelledby="list-title">
+        <h2 id="list-title">Open tables</h2>
+        <div class="field">
+          <label for="find">Find table</label>
+          <input id="find" type="search" inputmode="numeric" placeholder="Table number" autocomplete="off">
+        </div>
+        <div class="bill-rows" id="list"></div>
+      </section>
+      <section class="card receipt" aria-label="Bill" id="bill" aria-live="polite"></section>
+    </div>
+    <p class="foot-note">Paid bills leave this list and free the table for the waiter.</p>
   </main>
 </body>
 </html>

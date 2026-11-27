@@ -39,6 +39,7 @@ export function icon(name) {
     bin: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
     minus: 'M5 12h14',
     plus: 'M12 5v14M5 12h14',
+    alert: 'M12 9v4M12 17h.01M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
   };
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
@@ -67,6 +68,9 @@ export function toast(message, isError = false) {
 let currentUser = null;
 let firebaseAuth = null;
 
+// Stable id for per-user browser settings (saved role). 'guest' when auth is off.
+export const userId = () => currentUser?.uid ?? 'guest';
+
 // Loads config; when Firebase is configured, blocks the page behind sign-in (Google or verified email).
 export async function boot() {
   const config = await fetch('/api/config').then((r) => r.json());
@@ -89,7 +93,7 @@ export async function boot() {
     currentUser = null;
   }
   if (!currentUser) currentUser = await signInGate(authLib);
-  setWho(currentUser.email ?? 'signed in', () => authLib.signOut(firebaseAuth).then(() => location.reload()));
+  setWho(currentUser.isAnonymous ? 'demo guest' : (currentUser.email ?? 'signed in'), () => authLib.signOut(firebaseAuth).then(() => location.reload()));
   return config;
 }
 
@@ -100,64 +104,168 @@ const PASSWORD_ERRORS = {
   'auth/weak-password': 'Password needs at least 6 characters',
   'auth/popup-closed-by-user': 'Sign-in window was closed',
   'auth/too-many-requests': 'Too many attempts. Try again later',
+  'auth/missing-email': 'Type your email first',
+  // This site's domain is missing from Firebase Authentication > Settings > Authorized domains.
+  'auth/unauthorized-domain': `Sign-in is not enabled for ${location.hostname} yet`,
+  // Anonymous provider switched off in the Firebase console.
+  'auth/admin-restricted-operation': 'Demo login is not enabled yet',
+  'auth/operation-not-allowed': 'Demo login is not enabled yet',
 };
 
 // Email/password accounts must verify their address; the server rejects them otherwise.
 const needsVerification = (user) => user.providerData.some((p) => p.providerId === 'password') && !user.emailVerified;
 
+const GOOGLE_G = [
+  ['#EA4335', 'M9 3.48c1.69 0 2.83.73 3.48 1.34l2.54-2.48C13.46.89 11.43 0 9 0 5.48 0 2.44 2.02.96 4.96l2.91 2.26C4.6 5.05 6.62 3.48 9 3.48z'],
+  ['#4285F4', 'M17.64 9.2c0-.74-.06-1.28-.19-1.84H9v3.34h4.96c-.1.83-.64 2.08-1.84 2.92l2.84 2.2c1.7-1.57 2.68-3.88 2.68-6.62z'],
+  ['#FBBC05', 'M3.88 10.78A5.54 5.54 0 0 1 3.58 9c0-.62.11-1.22.29-1.78L.96 4.96A9 9 0 0 0 0 9c0 1.45.35 2.82.96 4.04l2.92-2.26z'],
+  ['#34A853', 'M9 18c2.43 0 4.47-.8 5.96-2.18l-2.84-2.2c-.76.53-1.78.9-3.12.9-2.38 0-4.4-1.57-5.12-3.74L.97 13.04C2.45 15.98 5.48 18 9 18z'],
+];
+
+function googleMark() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 18 18');
+  svg.setAttribute('class', 'g-mark');
+  svg.setAttribute('aria-hidden', 'true');
+  for (const [fill, d] of GOOGLE_G) {
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('fill', fill);
+    path.setAttribute('d', d);
+    svg.append(path);
+  }
+  return svg;
+}
+
+// Full-screen overlay, independent of each page's layout. Layout follows the Stitch "Sign in" screen.
 function signInGate(authLib) {
-  const main = document.querySelector('main') ?? document.body;
-  const saved = [...main.childNodes];
   return new Promise((resolve) => {
-    const message = el('p', { class: 'muted', 'aria-live': 'polite' });
-    const email = el('input', { type: 'email', autocomplete: 'username', placeholder: 'Email', 'aria-label': 'Email', required: true });
-    const password = el('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Password, 6+ characters', 'aria-label': 'Password', required: true, minlength: '6' });
+    let creating = false;
+    const title = el('h1', { id: 'gate-title' });
+    const sub = el('p', { class: 'gate-sub' });
+    const message = el('div', { class: 'gate-note', role: 'status', 'aria-live': 'polite' });
+    const email = el('input', { id: 'gate-email', type: 'email', autocomplete: 'username', placeholder: 'ravi@demodhaba.in', required: true });
+    const password = el('input', { id: 'gate-password', type: 'password', autocomplete: 'current-password', placeholder: 'At least 6 characters', required: true, minlength: '6' });
+    const submit = el('button', { class: 'gate-btn primary', type: 'submit' });
+    const note = (text, kind = '') => {
+      message.className = `gate-note ${kind}`;
+      message.replaceChildren(...(text ? [kind === 'error' ? icon('alert') : '', el('span', {}, text)] : []));
+    };
+    const buttons = () => [submit, google, demo, switchMode, forgot, reveal];
     const attempt = async (signIn) => {
-      message.textContent = '';
+      note('');
+      buttons().forEach((b) => (b.disabled = true));
       try {
         const { user } = await signIn();
         if (needsVerification(user)) {
           await authLib.sendEmailVerification(user);
           await authLib.signOut(firebaseAuth);
-          message.textContent = `Verification email sent to ${user.email}. Open the link, then sign in.`;
+          note(`We sent a link to ${user.email}. Open it, then sign in.`, 'info');
           return;
         }
-        main.replaceChildren(...saved);
+        screen.remove();
+        document.body.classList.remove('gate-open');
         resolve(user);
       } catch (err) {
-        message.textContent = PASSWORD_ERRORS[err.code] ?? `Sign-in failed (${err.code ?? err.message})`;
+        note(PASSWORD_ERRORS[err.code] ?? `Sign-in failed (${err.code ?? err.message})`, 'error');
+      } finally {
+        buttons().forEach((b) => (b.disabled = false));
       }
     };
     const google = el('button', {
+      class: 'gate-btn google',
       type: 'button',
-      class: 'btn primary',
       onclick: () => attempt(() => authLib.signInWithPopup(firebaseAuth, new authLib.GoogleAuthProvider())),
-    }, 'Sign in with Google');
+    }, googleMark(), 'Continue with Google');
+    // Firebase anonymous sign-in: judges get straight in, no account needed.
+    const demo = el('button', {
+      class: 'gate-btn ghost',
+      type: 'button',
+      onclick: () => attempt(() => authLib.signInAnonymously(firebaseAuth)),
+    }, 'Try the demo, no sign-up');
+    const forgot = el('button', {
+      class: 'gate-link',
+      type: 'button',
+      onclick: async () => {
+        const address = email.value.trim();
+        if (!address) {
+          note('Type your email first, then tap Forgot password.', 'error');
+          return email.focus();
+        }
+        try {
+          await authLib.sendPasswordResetEmail(firebaseAuth, address);
+          note(`If ${address} has an account, a reset link is on its way.`, 'info');
+        } catch (err) {
+          note(PASSWORD_ERRORS[err.code] ?? `Could not send reset link (${err.code ?? err.message})`, 'error');
+        }
+      },
+    }, 'Forgot password?');
+    const reveal = el('button', {
+      class: 'gate-reveal',
+      type: 'button',
+      'aria-label': 'Show password',
+      onclick: () => {
+        const hidden = password.type === 'password';
+        password.type = hidden ? 'text' : 'password';
+        reveal.textContent = hidden ? 'Hide' : 'Show';
+        reveal.setAttribute('aria-label', hidden ? 'Hide password' : 'Show password');
+      },
+    }, 'Show');
+    const switchMode = el('button', { class: 'gate-btn ghost', type: 'button', onclick: () => setMode(!creating) });
+    const setMode = (create) => {
+      creating = create;
+      title.replaceChildren(create ? 'Create your ' : 'Welcome back to ', el('em', {}, create ? 'staff account.' : 'service.'));
+      sub.textContent = create ? 'Use your work email. We send a link to verify it.' : 'Use the account your manager added.';
+      submit.textContent = create ? 'Create account' : 'Sign in';
+      switchMode.textContent = create ? 'Back to sign in' : 'Create account';
+      forgot.hidden = create;
+      password.setAttribute('autocomplete', create ? 'new-password' : 'current-password');
+      note('');
+    };
     const form = el('form', {
       class: 'gate-form',
       onsubmit: (e) => {
         e.preventDefault();
-        attempt(() => authLib.signInWithEmailAndPassword(firebaseAuth, email.value, password.value));
+        const action = creating ? authLib.createUserWithEmailAndPassword : authLib.signInWithEmailAndPassword;
+        attempt(() => action(firebaseAuth, email.value.trim(), password.value));
       },
     },
-    email,
-    password,
-    el('div', { class: 'actions' },
-      el('button', { class: 'btn', type: 'submit' }, 'Sign in'),
-      el('button', {
-        class: 'btn',
-        type: 'button',
-        onclick: () => form.reportValidity() && attempt(() => authLib.createUserWithEmailAndPassword(firebaseAuth, email.value, password.value)),
-      }, 'Create account'),
-    ));
-    main.replaceChildren(el('div', { class: 'gate card' },
-      el('h2', {}, 'Sign in to Otter'),
-      el('p', { class: 'muted' }, 'Staff accounts only.'),
-      google,
-      el('p', { class: 'muted' }, 'or with email'),
-      form,
-      message,
-    ));
+    el('div', { class: 'gate-field' },
+      el('label', { for: 'gate-email' }, 'Email'),
+      email),
+    el('div', { class: 'gate-field' },
+      el('div', { class: 'gate-label-row' }, el('label', { for: 'gate-password' }, 'Password'), forgot),
+      el('div', { class: 'gate-password' }, password, reveal)),
+    submit,
+    switchMode);
+    const screen = el('div', { class: 'gate-screen', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'gate-title' },
+      el('aside', { class: 'gate-photo' },
+        el('img', { src: '/img/hero.webp', alt: '', width: '1376', height: '768' }),
+        el('div', { class: 'gate-brand' },
+          el('a', { class: 'gate-mark', href: '/' }, 'Otter'),
+          el('p', { class: 'gate-quote' }, '"From table murmur to kitchen screen in one tap."'),
+          el('p', { class: 'gate-tags' }, 'Hindi + English / Live kitchen + billing / Open source'),
+        ),
+      ),
+      el('section', { class: 'gate-panel' },
+        el('div', { class: 'gate-card' },
+          el('p', { class: 'gate-eyebrow' }, 'Staff sign-in'),
+          title,
+          sub,
+          google,
+          demo,
+          el('div', { class: 'gate-or' }, 'or'),
+          message,
+          form,
+          el('p', { class: 'gate-fine' }, 'New accounts must verify their email first.'),
+        ),
+        el('p', { class: 'gate-foot' }, 'Secured by Firebase Authentication.'),
+      ),
+    );
+    setMode(false);
+    document.body.classList.add('gate-open');
+    document.body.append(screen);
+    google.focus();
   });
 }
 
@@ -188,7 +296,7 @@ export function live(onEvent) {
   let ping;
   const setBadge = (online) => {
     if (!badge) return;
-    badge.textContent = online ? 'online' : 'offline';
+    badge.textContent = online ? 'live' : 'offline';
     badge.className = `badge ${online ? 'ok' : 'err'}`;
   };
   async function connect() {

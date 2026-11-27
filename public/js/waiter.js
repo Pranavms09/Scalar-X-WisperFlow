@@ -20,7 +20,8 @@ const CHANGE_OP = { remove: 'remove', set_qty: 'set_qty', modifier: 'set_modifie
 await boot();
 const menu = await api('/api/menu');
 const menuById = new Map(menu.map((m) => [m.id, m]));
-const state = { tables: [], table: null, open: null, draft: null, busy: false };
+const state = { tables: [], table: null, open: null, draft: null, busy: false, filter: 'all' };
+const FILTERS = [['all', 'All'], ['free', 'Free'], ['sent', 'Sent'], ['preparing', 'Cooking'], ['ready', 'Ready'], ['served', 'Served']];
 
 const newId = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 const heard = (text) => ($('#heard').textContent = text);
@@ -36,6 +37,9 @@ async function loadOpen() {
   renderPanel();
 }
 
+// Phones stack the floor above the order panel; after a tap, bring the mic into view.
+const showPanel = () => matchMedia('(max-width: 899px)').matches && $('.order-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
 async function selectTable(n) {
   state.table = n;
   renderTables();
@@ -43,22 +47,37 @@ async function selectTable(n) {
 }
 
 function renderTables() {
+  const count = (f) => (f === 'all' ? state.tables.length : state.tables.filter((t) => t.status === f).length);
+  $('#filters').replaceChildren(
+    ...FILTERS.map(([f, label]) =>
+      el('button', { class: 'btn small', 'aria-pressed': String(state.filter === f), onclick: () => { state.filter = f; renderTables(); } }, `${label} ${count(f)}`)),
+  );
+  const shown = state.tables.filter((t) => state.filter === 'all' || t.status === state.filter);
   $('#tables').replaceChildren(
-    ...state.tables.map((t) =>
-      el('button', { class: 'table-btn', 'aria-pressed': String(t.number === state.table), onclick: () => selectTable(t.number) },
-        el('b', {}, t.number),
-        el('span', { class: `badge st-${t.status}` }, STATUS_LABEL[t.status]),
+    ...state.tables.filter((t) => shown.includes(t) || t.number === state.table).map((t) =>
+      el('button', { class: 'table-btn', 'aria-pressed': String(t.number === state.table), 'aria-label': `Table ${t.number}, ${STATUS_LABEL[t.status]}${t.orderId ? `, ${rupees(t.totalPaise)}` : ''}`, onclick: () => selectTable(t.number).then(showPanel) },
+        el('b', {}, `T${t.number}`),
+        el('span', { class: `st st-${t.status}` }, STATUS_LABEL[t.status]),
+        t.status === 'ready' && el('span', { class: 'pickup' }, el('span', { class: 'dot' }), 'pick up'),
+        t.orderId && el('span', { class: 'mono' }, rupees(t.totalPaise)),
       ),
     ),
   );
 }
 
 function renderPanel() {
-  $('#panel-title').textContent = state.table ? `Table ${state.table}` : 'Pick a table or say "table five"';
   const active = state.open?.lines.filter((l) => l.status === 'active') ?? [];
-  $('#open-order').textContent = active.length
-    ? `Open order: ${active.map((l) => `${l.quantity} × ${l.name}`).join(', ')}`
-    : state.table ? 'No open order' : '';
+  $('#panel-eyebrow').textContent = state.table ? `Table ${state.table} · ${active.length ? 'open order' : 'no order yet'}` : 'No table selected';
+  $('#panel-title').replaceChildren(
+    ...(state.table ? ['Speak the ', el('em', {}, active.length ? 'next round.' : 'first order.')] : ['Pick a table or say ', el('em', {}, '"table five".')]),
+  );
+  $('#open-order').replaceChildren(
+    active.length
+      ? el('div', { class: 'sent-lines', 'aria-label': 'Already sent to the kitchen' },
+        active.map((l) => el('p', { class: 'leader' }, `${l.quantity} ${l.name}`, el('i'), rupees(l.quantity * l.pricePaise))),
+        el('p', { class: 'leader' }, el('b', {}, 'Sent so far'), el('i'), el('b', {}, rupees(state.open.totalPaise))))
+      : '',
+  );
   renderReview();
 }
 
@@ -126,9 +145,9 @@ function askView(u, d) {
     el('div', { class: 'options' },
       u.options.map((id) => {
         const m = menuById.get(id);
-        return el('button', { class: 'btn', onclick: () => resolve(id) }, `${m.name}  ${rupees(m.pricePaise)}`);
+        return el('button', { class: 'btn small', onclick: () => resolve(id) }, m.name, el('span', { class: 'mono' }, rupees(m.pricePaise)));
       }),
-      el('button', { class: 'btn', onclick: () => resolve(null) }, 'None of these'),
+      el('button', { class: 'btn small', onclick: () => resolve(null) }, 'None of these'),
     ),
   );
 }
@@ -138,14 +157,14 @@ function renderReview() {
   if (!d) return $('#review').replaceChildren();
   const total = d.items.reduce((s, i) => s + menuById.get(i.menuItemId).pricePaise * i.quantity, 0);
   const blocked = state.busy || d.unclear.length > 0 || d.items.length === 0 || !state.table;
-  $('#review').replaceChildren(el('div', {},
-    el('h2', {}, TITLES[d.intent] ?? 'Order'),
+  $('#review').replaceChildren(el('div', { class: 'review' },
+    el('h3', {}, TITLES[d.intent] ?? 'Order'),
     d.items.map((i) => lineView(i, d)),
     d.unclear.map((u) => askView(u, d)),
     !d.op && el('div', { class: 'total' }, el('span', {}, 'Total'), el('span', { class: 'mono' }, rupees(total))),
-    el('p', { class: 'muted' }, state.table ? 'Say "haan" or tap Send' : 'Pick a table first'),
+    el('p', { class: 'hint' }, !state.table ? 'Pick a table first' : d.unclear.length ? 'Pick one option above, then send' : 'Say "haan" or tap Send'),
     el('div', { class: 'actions' },
-      el('button', { class: 'btn primary', disabled: blocked, onclick: send }, icon('check'), ' Send'),
+      el('button', { class: 'btn primary', disabled: blocked, onclick: send }, icon('check'), 'Send to kitchen'),
       el('button', { class: 'btn', onclick: () => { state.draft = null; renderReview(); } }, 'Discard'),
     ),
   ));
@@ -180,6 +199,16 @@ async function send() {
   }
 }
 
+const MIC_ERRORS = {
+  'not-allowed': 'Microphone blocked. Allow it in the browser, or type the order.',
+  'service-not-allowed': 'Speech service blocked by this browser. Use Google Chrome or Edge, or type the order.',
+  network: 'Speech service unreachable. Brave and Linux Chromium builds lack it: use Google Chrome or Edge, or type the order.',
+  'audio-capture': 'No microphone found. Plug one in, or type the order.',
+  'no-speech': "Didn't hear anything. Hold the button and speak.",
+  'language-not-supported': 'This language is not supported here. Pick another, or type the order.',
+  aborted: 'Listening stopped.',
+};
+
 // Press and hold to talk, using the browser's speech recognition.
 function setupMic() {
   const mic = $('#mic');
@@ -199,6 +228,7 @@ function setupMic() {
     rec.maxAlternatives = 3;
     rec.continuous = false;
     let finals = [];
+    let failed = false;
     rec.onresult = (e) => {
       finals = [];
       let interim = '';
@@ -209,23 +239,40 @@ function setupMic() {
       heard(interim || finals.map((r) => r[0].transcript).join(' '));
     };
     rec.onerror = (e) => {
-      if (e.error === 'not-allowed') heard('Microphone blocked. Allow it in the browser, or type the order.');
+      failed = true;
+      heard(MIC_ERRORS[e.error] ?? `Speech error: ${e.error}. Type the order instead.`);
     };
     rec.onend = () => {
       mic.classList.remove('listening');
+      $('#mic-caption').textContent = 'Hold and speak';
       rec = null;
-      if (!finals.length) return;
+      if (!finals.length) {
+        if (!failed) heard("Didn't catch that. Keep holding the button while you speak.");
+        return;
+      }
       const alts = finals.length === 1 ? Array.from(finals[0], (a) => a.transcript) : [finals.map((r) => r[0].transcript).join(' ')];
       handleTranscript(alts[0], alts.slice(1), 'voice');
     };
     mic.classList.add('listening');
+    $('#mic-caption').textContent = 'Listening… release to send';
     navigator.vibrate?.(30);
     heard('Listening…');
-    rec.start();
+    try {
+      rec.start();
+    } catch (err) {
+      rec = null;
+      mic.classList.remove('listening');
+      heard(`Could not start the microphone: ${err.message}`);
+    }
   };
   const stop = () => rec?.stop();
-  mic.addEventListener('pointerdown', start);
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => mic.addEventListener(ev, stop));
+  mic.addEventListener('pointerdown', (e) => {
+    // Capture so a small finger or mouse drift off the button does not end the recording.
+    mic.setPointerCapture(e.pointerId);
+    start();
+  });
+  ['pointerup', 'pointercancel'].forEach((ev) => mic.addEventListener(ev, stop));
+  mic.addEventListener('contextmenu', (e) => e.preventDefault());
   mic.addEventListener('keydown', (e) => {
     if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) start();
   });

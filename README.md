@@ -171,7 +171,7 @@ src/
   auth.js           Firebase ID-token verification, allowlist
   orders.js         orders, changes, status, payment, events
   hub.js            Durable Object OrderHub (WebSockets)
-  seed.js           demo dhaba menu
+  seed.js           Sardarji Da Dhaba menu + demo orders
   parser/           lexicon, matcher, parse()
 public/
   index.html        landing page

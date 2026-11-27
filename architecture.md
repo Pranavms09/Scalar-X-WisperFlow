@@ -43,7 +43,7 @@ flowchart LR
 | Parser | Transcript to `ParseResult` using menu + open order; pure | `src/parser/*` |
 | Order service | Menu load, tables, create/append, changes, status, pay; idempotency and events | `src/orders.js` |
 | Hub | Holds hibernating WebSockets; `POST` broadcasts to all | `src/hub.js` |
-| Seed | Demo Dhaba data for D1 and tests | `src/seed.js` |
+| Seed | Sardarji Da Dhaba data, demo orders, tests | `src/seed.js` |
 | Schema | D1 tables and indexes | `migrations/0001_init.sql` |
 
 ## Boundaries
