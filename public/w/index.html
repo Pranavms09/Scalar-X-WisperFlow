@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F7F6F3">
+  <title>Otter · Waiter</title>
+  <link rel="stylesheet" href="/w/app.css">
+  <script type="module" src="/w/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-row">
+      <a class="brand" href="/">Otter</a>
+      <span class="role">Waiter</span>
+      <span id="conn" class="pill">offline</span>
+    </div>
+    <div id="who" class="who"></div>
+  </header>
+
+  <main id="main">
+    <section class="tables-head" aria-labelledby="tables-title">
+      <h1 id="tables-title">Tables</h1>
+      <p class="hint">Tap a table, or say "table five".</p>
+    </section>
+    <div class="tables" id="tables" role="group" aria-labelledby="tables-title">
+      <p class="hint">Loading tables…</p>
+    </div>
+  </main>
+
+  <footer class="dock" aria-label="Voice order">
+    <div class="current" id="current">No table selected</div>
+    <p class="status" id="status" role="status" aria-live="polite">Tap a table, then hold the mic and speak.</p>
+    <p class="heard" id="heard"></p>
+
+    <div class="mic-wrap">
+      <button class="mic" id="mic" type="button" data-state="idle" aria-label="Hold to speak">
+        <svg class="mic-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/>
+        </svg>
+      </button>
+      <span class="mic-word" id="mic-word" aria-hidden="true">Hold to speak</span>
+    </div>
+
+    <form class="typed" id="typed" hidden>
+      <label class="sr-only" for="typed-input">Type the order</label>
+      <input id="typed-input" type="text" maxlength="500" autocomplete="off" enterkeyhint="send" placeholder="ek paneer tikka, do roti">
+      <button class="btn strong" type="submit">Go</button>
+    </form>
+
+    <div class="aux">
+      <button class="btn quiet" id="type-toggle" type="button" aria-expanded="false" aria-controls="typed">Type instead</button>
+      <label class="sr-only" for="demo">Demo sentence</label>
+      <select class="btn quiet" id="demo">
+        <option value="">Try a demo</option>
+      </select>
+    </div>
+  </footer>
+</body>
+</html>
