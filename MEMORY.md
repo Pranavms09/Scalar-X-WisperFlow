@@ -7,7 +7,7 @@
 ## Key decisions
 - Name is **Otter** (old docs said "OrderBol").
 - All on Cloudflare: Worker (Hono) + static assets, D1, Durable Object `OrderHub` for WebSockets.
-- Auth: Firebase Google sign-in, verified in Worker with `jose`; `ALLOWED_EMAILS` allowlist; no config = open demo mode (hackathon "no keys" rule).
+- Auth: Firebase project `otter-7bb08`, Google + email/password (email must be verified), verified in Worker with `jose`; `ALLOWED_EMAILS` allowlist; no config = open demo mode (hackathon "no keys" rule).
 - Docker Compose runs `wrangler dev` on port 3000 (hackathon rule kept).
 - Screens reload a snapshot on reconnect instead of event replay.
 - Rule parser first; Claude agent and Wispr Flow are optional, not built.

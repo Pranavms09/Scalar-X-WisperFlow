@@ -58,7 +58,7 @@ P0 must ship, P1 should, P2 if time remains. Status: ✅ built, ⏳ not yet.
 | US-13 | Owner marks dish unavailable; waiter warned | P2 | ⏳ |
 | US-14 | Owner creates menu by speaking | P2 | ⏳ |
 | US-15 | Demo mode: sample sentences through the same pipeline, no mic needed | P0 | ✅ |
-| US-16 | Staff sign in with Firebase (Google); only allowed emails when `ALLOWED_EMAILS` set | P0 | ✅ |
+| US-16 | Staff sign in with Firebase (Google or verified email/password); only allowed emails when `ALLOWED_EMAILS` set | P0 | ✅ |
 
 ## 7. Functional requirements
 

@@ -1,0 +1,11 @@
+{
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Otter",
+        "supportEmail": "demo315799@gmail.com"
+      }
+    }
+  }
+}

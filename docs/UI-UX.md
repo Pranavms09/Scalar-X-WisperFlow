@@ -51,7 +51,7 @@ S5 Kitchen: dark grid of tickets, oldest first. Ticket: large `T5`, minutes sinc
 
 S6 Billing: two columns on laptop, stacked on phone. Left: open tables with status and total. Right: bill lines (cancelled struck through), total, "Mark paid" asks "Table 5, ₹580, paid?".
 
-S7 Sign-in: card "Sign in to Otter", "Sign in with Google" (Firebase popup), error text on failure. Header shows the email and Sign out. Without Firebase config the header says "demo mode, auth not set".
+S7 Sign-in: card "Sign in to Otter", "Sign in with Google" (popup), or email + password with Sign in / Create account; new email accounts get a verification email and must verify before entering. Plain error text ("Wrong email or password"). Header shows the email and Sign out. Without Firebase config the header says "demo mode, auth not set".
 
 ## 4. Voice states
 

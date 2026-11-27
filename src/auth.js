@@ -32,6 +32,10 @@ export async function verifyUser(env, token) {
     throw new HttpError(401, 'Sign in again');
   }
   const email = typeof payload.email === 'string' ? payload.email.toLowerCase() : null;
+  // Anyone can register an email/password account with someone else's address, so require verification.
+  if (payload.firebase?.sign_in_provider === 'password' && payload.email_verified !== true) {
+    throw new HttpError(403, 'Verify your email first');
+  }
   const allowed = String(env.ALLOWED_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
   if (allowed.length && !(email && payload.email_verified === true && allowed.includes(email))) {
     throw new HttpError(403, 'This account is not allowed');

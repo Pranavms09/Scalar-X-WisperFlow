@@ -26,13 +26,13 @@ If a key leaks: revoke it at the provider first, create a new one, check usage, 
 
 ## 2. Authentication and authorization
 
-- Firebase Authentication (Google sign-in) in the browser; the Firebase JS SDK loads from `www.gstatic.com` only when auth is configured.
-- Every `/api/*` route except `health` and `config` calls `verifyUser` (`src/auth.js`): RS256 signature against Google's published keys (`jose` remote JWKS, cached per isolate), `iss = https://securetoken.google.com/<projectId>`, `aud = <projectId>`, expiry checked. Failure → 401.
+- Firebase project `otter-7bb08` (`.firebaserc`, providers in `firebase.json`): Google and email/password sign-in in the browser; the Firebase JS SDK loads from `www.gstatic.com` only when auth is configured.
+- Every `/api/*` route except `health` and `config` calls `verifyUser` (`src/auth.js`): RS256 signature against Google's published keys (`jose` remote JWKS, cached per isolate), `iss = https://securetoken.google.com/<projectId>`, `aud = <projectId>`, expiry checked. Failure → 401. Email/password tokens without a verified email → 403 (anyone could register someone else's address); the gate sends a verification email and signs the user out until verified.
 - `ALLOWED_EMAILS` set: the token must carry a verified email in the list, else 403. Empty: any Google account can sign in, so set it for any public deploy.
 - WebSocket: browsers cannot send headers, so the ID token goes in `?token=`. Tokens expire in one hour; Cloudflare request logs may record URLs. Upgrade path: send the token as the first socket message.
 - No Firebase config = open demo mode (anyone with the URL can write). Never deploy publicly without Firebase config.
 - Every write records the actor email in `order_events.actor`.
-- Firebase console: restrict authorized domains to the `workers.dev` URL, custom domain and `localhost`; enable only the Google provider.
+- Firebase console: restrict authorized domains to the `workers.dev` URL, custom domain and `localhost`; enable only Google and email/password.
 - Not yet: roles (waiter, cook, manager) and per-restaurant isolation; any allowed user can do every action.
 
 ## 3. Threats and mitigations

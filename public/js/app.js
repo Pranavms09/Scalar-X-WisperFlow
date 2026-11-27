@@ -67,7 +67,7 @@ export function toast(message, isError = false) {
 let currentUser = null;
 let firebaseAuth = null;
 
-// Loads config; when Firebase is configured, blocks the page behind Google sign-in.
+// Loads config; when Firebase is configured, blocks the page behind sign-in (Google or verified email).
 export async function boot() {
   const config = await fetch('/api/config').then((r) => r.json());
   if (!config.auth.enabled) {
@@ -84,29 +84,80 @@ export async function boot() {
       resolve(u);
     });
   });
+  if (currentUser && needsVerification(currentUser)) {
+    await authLib.signOut(firebaseAuth);
+    currentUser = null;
+  }
   if (!currentUser) currentUser = await signInGate(authLib);
   setWho(currentUser.email ?? 'signed in', () => authLib.signOut(firebaseAuth).then(() => location.reload()));
   return config;
 }
 
+const PASSWORD_ERRORS = {
+  'auth/invalid-credential': 'Wrong email or password',
+  'auth/invalid-email': 'That email address is not valid',
+  'auth/email-already-in-use': 'Account exists. Sign in instead',
+  'auth/weak-password': 'Password needs at least 6 characters',
+  'auth/popup-closed-by-user': 'Sign-in window was closed',
+  'auth/too-many-requests': 'Too many attempts. Try again later',
+};
+
+// Email/password accounts must verify their address; the server rejects them otherwise.
+const needsVerification = (user) => user.providerData.some((p) => p.providerId === 'password') && !user.emailVerified;
+
 function signInGate(authLib) {
   const main = document.querySelector('main') ?? document.body;
   const saved = [...main.childNodes];
   return new Promise((resolve) => {
-    const error = el('p', { class: 'muted', 'aria-live': 'polite' });
-    const button = el('button', {
-      class: 'btn primary',
-      onclick: async () => {
-        try {
-          const cred = await authLib.signInWithPopup(firebaseAuth, new authLib.GoogleAuthProvider());
-          main.replaceChildren(...saved);
-          resolve(cred.user);
-        } catch (err) {
-          error.textContent = `Sign-in failed: ${err.code ?? err.message}`;
+    const message = el('p', { class: 'muted', 'aria-live': 'polite' });
+    const email = el('input', { type: 'email', autocomplete: 'username', placeholder: 'Email', 'aria-label': 'Email', required: true });
+    const password = el('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Password, 6+ characters', 'aria-label': 'Password', required: true, minlength: '6' });
+    const attempt = async (signIn) => {
+      message.textContent = '';
+      try {
+        const { user } = await signIn();
+        if (needsVerification(user)) {
+          await authLib.sendEmailVerification(user);
+          await authLib.signOut(firebaseAuth);
+          message.textContent = `Verification email sent to ${user.email}. Open the link, then sign in.`;
+          return;
         }
-      },
+        main.replaceChildren(...saved);
+        resolve(user);
+      } catch (err) {
+        message.textContent = PASSWORD_ERRORS[err.code] ?? `Sign-in failed (${err.code ?? err.message})`;
+      }
+    };
+    const google = el('button', {
+      type: 'button',
+      class: 'btn primary',
+      onclick: () => attempt(() => authLib.signInWithPopup(firebaseAuth, new authLib.GoogleAuthProvider())),
     }, 'Sign in with Google');
-    main.replaceChildren(el('div', { class: 'gate card' }, el('h2', {}, 'Sign in to Otter'), el('p', { class: 'muted' }, 'Staff accounts only.'), button, error));
+    const form = el('form', {
+      class: 'gate-form',
+      onsubmit: (e) => {
+        e.preventDefault();
+        attempt(() => authLib.signInWithEmailAndPassword(firebaseAuth, email.value, password.value));
+      },
+    },
+    email,
+    password,
+    el('div', { class: 'actions' },
+      el('button', { class: 'btn', type: 'submit' }, 'Sign in'),
+      el('button', {
+        class: 'btn',
+        type: 'button',
+        onclick: () => form.reportValidity() && attempt(() => authLib.createUserWithEmailAndPassword(firebaseAuth, email.value, password.value)),
+      }, 'Create account'),
+    ));
+    main.replaceChildren(el('div', { class: 'gate card' },
+      el('h2', {}, 'Sign in to Otter'),
+      el('p', { class: 'muted' }, 'Staff accounts only.'),
+      google,
+      el('p', { class: 'muted' }, 'or with email'),
+      form,
+      message,
+    ));
   });
 }
 

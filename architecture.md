@@ -39,7 +39,7 @@ flowchart LR
 | Static frontend | Role chooser, waiter, kitchen, billing pages; CSP headers | `public/` |
 | Shared client | DOM builder (`textContent` only), Firebase sign-in gate, `api()`, `live()` socket with backoff, tones | `public/js/app.js` |
 | Routes | Validation entry, auth middleware, first-request seed, broadcast after writes | `src/index.js` |
-| Auth | Firebase config exposure, ID-token verification, email allowlist | `src/auth.js` |
+| Auth | Firebase config exposure, ID-token verification, verified-email rule for password accounts, email allowlist | `src/auth.js` |
 | Parser | Transcript to `ParseResult` using menu + open order; pure | `src/parser/*` |
 | Order service | Menu load, tables, create/append, changes, status, pay; idempotency and events | `src/orders.js` |
 | Hub | Holds hibernating WebSockets; `POST` broadcasts to all | `src/hub.js` |

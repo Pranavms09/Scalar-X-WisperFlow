@@ -10,7 +10,7 @@ Read `PRD.md` first. Component map: `../architecture.md`.
 | HTTP framework | Hono 4 | Small, Workers-native |
 | Database | Cloudflare D1 (SQLite) | Real SQL, free tier, local copy in `wrangler dev` |
 | Realtime | Durable Object `OrderHub` with WebSocket Hibernation | Workers have no shared memory; one object fans out events |
-| Auth | Firebase Authentication (Google sign-in) + `jose` token verification | Free, no password storage |
+| Auth | Firebase Authentication (Google, verified email/password) + `jose` token verification | Free, no password storage on our side |
 | Frontend | Plain HTML, CSS, ES modules in `public/`, served as Worker static assets | No build step, same origin as API (no CORS) |
 | Speech to text | Browser Web Speech API | Needs no key |
 | Local run | Docker Compose running `wrangler dev` on port 3000 | Hackathon rule; no Cloudflare account needed |
