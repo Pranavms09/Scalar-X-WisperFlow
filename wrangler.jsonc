@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "otter",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-27",
+  // Frontend: static files served by the same Worker, so no CORS is needed.
+  "assets": { "directory": "./public" },
+  // Replace database_id with the id printed by `wrangler d1 create otter-db`.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "otter-db", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ],
+  // One Durable Object per restaurant fans out live order events over WebSocket.
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "OrderHub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["OrderHub"] }],
+  "observability": { "enabled": true }
+}
