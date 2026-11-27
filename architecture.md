@@ -36,7 +36,7 @@ flowchart LR
 
 | Component | Responsibility | Files |
 |---|---|---|
-| Static frontend | Role chooser, waiter, kitchen, billing pages; CSP headers | `public/` |
+| Static frontend | Landing (`/`, no JS), role chooser (`/app.html`), waiter, kitchen, billing; CSP headers | `public/` |
 | Shared client | DOM builder (`textContent` only), Firebase sign-in gate, `api()`, `live()` socket with backoff, tones | `public/js/app.js` |
 | Routes | Validation entry, auth middleware, first-request seed, broadcast after writes | `src/index.js` |
 | Auth | Firebase config exposure, ID-token verification, verified-email rule for password accounts, email allowlist | `src/auth.js` |

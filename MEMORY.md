@@ -23,6 +23,8 @@
 - `el()` flattens one array level; pass arrays inside `el()`, not straight to `replaceChildren`.
 - `.order-panel` grid needs `minmax(0,1fr)` or long `<select>` options overflow on phones.
 - Placeholders (`your-…`) count as unset; Firebase web config is public by design.
+- Local `.env` turns auth on (API 401); smoke test needs `wrangler dev --env-file .env.example`.
+- Stitch file URLs need `mcp__stitch__download_file`; Stitch photo URLs give full size with `=s0`.
 
 ## Docs
 - Product `docs/PRD.md`, build `docs/TRD.md`, screens `docs/UI-UX.md`, data `docs/DB-SCHEMA.md`, security `docs/SECURITY.md`, rationale `docs/DESIGN.md`, components `architecture.md`, index `docs/README.md`.

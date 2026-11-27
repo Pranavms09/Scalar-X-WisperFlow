@@ -32,7 +32,8 @@ Type: sans `"SF Pro Display", "Helvetica Neue", "Noto Sans", "Noto Sans Devanaga
 
 | ID | Screen | File |
 |---|---|---|
-| S1 | Role chooser | `index.html` |
+| S0 | Landing page | `index.html` |
+| S1 | Role chooser | `app.html` |
 | S2/S3 | Waiter tables + order panel | `waiter.html` |
 | S4 | Choice box (inline) | `waiter.html` |
 | S5 | Kitchen board | `kitchen.html` |
@@ -40,6 +41,8 @@ Type: sans `"SF Pro Display", "Helvetica Neue", "Noto Sans", "Noto Sans Devanaga
 | S7 | Sign-in gate | any page, when Firebase is on |
 | S8 | Demo sentences | select on `waiter.html` |
 | S9 | Settings | not built |
+
+S0 Landing (`css/landing.css`, Stitch "Saffron & Paper"): saffron only on main button and live dots; self-hosted fonts, photos; no JS. Mock data must match the real parser and menu; no testimonials or invented metrics.
 
 S1 Role chooser: bento grid (Waiter large, Kitchen, Billing) and a status strip: server online, "Firebase auth on" or "auth: key not set", restaurant name.
 
