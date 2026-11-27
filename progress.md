@@ -13,10 +13,15 @@ Working skeleton on Cloudflare stack with Firebase auth, ready for feature work 
 - Headless browser: typed order → choice → Send → kitchen ticket live; 400 px layout fits.
 - Docs rewritten to word caps; old `orderbol-docs/` removed.
 
+## Done (verified 28 Nov 2026)
+- Waiter app at `/w/` (`public/w/`, branch `waiter-app`): tables grid, hold-to-talk mic, typed and demo input, review card for all intents, choice box, voice haan / nahi, safe resend, live ready banner with chime and speech, offline strip, installable PWA. Role chooser's Waiter card opens it.
+- Headless Chrome at 360 and 430 px: every state, no horizontal scroll; orders reach `/kitchen.html`; smoke test passes.
+
 ## Not verified
 - A successful sign-in end to end (needs a human: Google popup, or a real inbox for email verification).
 - Cloudflare deploy (needs `wrangler login`).
 - Real microphone speech (headless test used typed input).
+- Waiter app on a real phone, audible alerts, HTTPS install.
 
 ## Blockers
 None in code. Cloudflare deploy needs the team's account (`wrangler login`).

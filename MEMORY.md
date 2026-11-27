@@ -11,6 +11,7 @@
 - Docker Compose runs `wrangler dev` on port 3000 (hackathon rule kept).
 - Screens reload a snapshot on reconnect instead of event replay.
 - Rule parser first; Claude agent and Wispr Flow are optional, not built.
+- Waiter app lives at `/w/` (`public/w/`, PWA); the role chooser links there. Old `waiter.html` kept, unlinked.
 
 ## Constraints
 - Hackathon rules: `CLAUDE.md`. Submit by 30 Nov 2026, 11:59 pm IST.
@@ -23,6 +24,7 @@
 - `el()` flattens one array level; pass arrays inside `el()`, not straight to `replaceChildren`.
 - `.order-panel` grid needs `minmax(0,1fr)` or long `<select>` options overflow on phones.
 - Placeholders (`your-…`) count as unset; Firebase web config is public by design.
+- curl in Git Bash mangles Devanagari request bodies; test Hindi parsing with Node `fetch`.
 
 ## Docs
 - Product `docs/PRD.md`, build `docs/TRD.md`, screens `docs/UI-UX.md`, data `docs/DB-SCHEMA.md`, security `docs/SECURITY.md`, rationale `docs/DESIGN.md`, components `architecture.md`, index `docs/README.md`.

@@ -33,17 +33,17 @@ Type: sans `"SF Pro Display", "Helvetica Neue", "Noto Sans", "Noto Sans Devanaga
 | ID | Screen | File |
 |---|---|---|
 | S1 | Role chooser | `index.html` |
-| S2/S3 | Waiter tables + order panel | `waiter.html` |
-| S4 | Choice box (inline) | `waiter.html` |
+| S2/S3 | Waiter tables + order panel | `w/` |
+| S4 | Choice box (inline) | `w/` |
 | S5 | Kitchen board | `kitchen.html` |
 | S6 | Billing | `billing.html` |
 | S7 | Sign-in gate | any page, when Firebase is on |
-| S8 | Demo sentences | select on `waiter.html` |
+| S8 | Demo sentences | select on `w/` |
 | S9 | Settings | not built |
 
-S1 Role chooser: bento grid (Waiter large, Kitchen, Billing) and a status strip: server online, "Firebase auth on" or "auth: key not set", restaurant name.
+S1 Role chooser: bento grid (Waiter opens `/w/`, Kitchen, Billing) and a status strip: server online, "Firebase auth on" or "auth: key not set", restaurant name.
 
-S2/S3 Waiter: grid of 12 tables with status words (free, sent, cooking, ready, served). Tapping a table or saying "table five" selects it. The order panel shows the open order, the mic (press and hold), a typed box, speech language select and demo select. "Heard: …" appears in an `aria-live` region. The review card shows title by intent (New order, Add to table, Remove, Change quantity, Change request), each line with − / quantity / +, dish, modifier chips, price and a bin button, then the total and "Say "haan" or tap Send", with Send and Discard. Send is disabled while a choice is open, with no lines, or with no table. After sending: toast "Sent to kitchen", vibration, tables refresh.
+S2/S3 Waiter: grid of 12 tables with status words (free, sent, cooking, ready, served). Tapping a table or saying "table five" selects it. Below sits the open order; the bottom dock holds the mic (press and hold), typed box and demo select, with Send and Discard either side of the mic. "Heard: …" appears in an `aria-live` region. The review card shows title by intent (New order, Add to table, Remove, Change quantity, Change request), each line with − / quantity / +, dish, modifier chips, price and a bin button, then the total and "Say "haan" or tap Send", with Send and Discard. Send is disabled while a choice is open, with no lines, or with no table. After sending: toast "Sent to kitchen", vibration, tables refresh. Alerts: "Table N is ready" banner, chime and speech (sound on after the first tap); offline strip. Installable (PWA).
 
 S4 Choice box: amber box "Which one? (paneer)" with up to three dish buttons with prices and "None of these". Picking adds the line with the spoken quantity and modifiers.
 

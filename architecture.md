@@ -5,7 +5,7 @@ One Cloudflare Worker serves everything: static pages, REST API, and the WebSock
 ```mermaid
 flowchart LR
   subgraph Browser
-    W[waiter.js + Web Speech API]
+    W[w/ waiter app + Web Speech API]
     K[kitchen.js]
     B[billing.js]
     F[Firebase Auth SDK]
@@ -36,7 +36,8 @@ flowchart LR
 
 | Component | Responsibility | Files |
 |---|---|---|
-| Static frontend | Role chooser, waiter, kitchen, billing pages; CSP headers | `public/` |
+| Static frontend | Role chooser, kitchen, billing pages; CSP headers | `public/` |
+| Waiter app | Mobile PWA at `/w/`, opened from the role chooser; old `waiter.html` kept but unlinked | `public/w/` |
 | Shared client | DOM builder (`textContent` only), Firebase sign-in gate, `api()`, `live()` socket with backoff, tones | `public/js/app.js` |
 | Routes | Validation entry, auth middleware, first-request seed, broadcast after writes | `src/index.js` |
 | Auth | Firebase config exposure, ID-token verification, verified-email rule for password accounts, email allowlist | `src/auth.js` |

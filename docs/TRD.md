@@ -30,6 +30,7 @@ src/orders.js         Order service on D1 (validation, idempotency, events)
 src/seed.js           Demo Dhaba: 12 tables, 25 dishes, aliases, Hindi names
 src/parser/           lexicon.js, matcher.js (Levenshtein), index.js (parse)
 public/               index, waiter, kitchen, billing pages; css/app.css; js/*.js; _headers
+public/w/             waiter app (PWA): app.js entry, main, mic, review, alerts, sw.js, manifest
 tests/parser.test.js  12 fixtures; tests/smoke.mjs end-to-end against a running server
 Dockerfile, docker-compose.yml, .env.example
 ```
