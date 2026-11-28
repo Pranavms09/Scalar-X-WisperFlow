@@ -140,6 +140,8 @@ input:focus-visible, select:focus-visible { outline: none; border-color: var(--i
 .role-name { font: 400 clamp(36px, 3.6vw, 48px)/1 var(--serif); letter-spacing: -0.025em; }
 .role-text { max-width: 34ch; color: var(--stone); }
 .role-body .tag { margin-top: auto; align-self: flex-start; }
+.role-foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.role-foot .tag { margin-top: 0; }
 .role-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--hair); }
 .check { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; font-size: 14px; color: var(--stone); cursor: pointer; }
 .check input { width: 20px; height: 20px; min-height: 0; padding: 0; accent-color: var(--ink); }
