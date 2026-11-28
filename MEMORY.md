@@ -25,6 +25,7 @@
 - `.order-panel` grid needs `minmax(0,1fr)` or long `<select>` options overflow on phones.
 - Placeholders (`your-…`) count as unset; Firebase web config is public by design.
 - curl in Git Bash mangles Devanagari request bodies; test Hindi parsing with Node `fetch`.
+- Windows: killing a background `wrangler dev` can leave `node`/`workerd.exe` running (holds 8787, eats memory; next run moves to 8789). Stop all processes whose command line has this repo path.
 
 ## Docs
 - Product `docs/PRD.md`, build `docs/TRD.md`, screens `docs/UI-UX.md`, data `docs/DB-SCHEMA.md`, security `docs/SECURITY.md`, rationale `docs/DESIGN.md`, components `architecture.md`, index `docs/README.md`.
