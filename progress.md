@@ -13,7 +13,7 @@ Working skeleton on Cloudflare stack with Firebase auth, ready for feature work 
 - 28 Nov: Gemini order check (`src/review.js`, `POST /api/review`, waiter records a clip with MediaRecorder alongside speech recognition). `npm test` 17/17 (5 new, Gemini mocked). Local: no key → `review:false` and "Gemini check: key not set"; 400 KB clip accepted on review, 413 on parse; smoke passes. Headless with mocked mismatch: Send disabled, "Use Gemini's items" applies and re-enables.
 - 28 Nov: real Gemini calls pass locally (~1.5 s, `gemini-flash-lite-latest`; full Flash took 12 to 146 s): text match, wrong dish/qty caught, off-menu "pizza" flagged, WebM clip heard and corrected (4 roti + 2 jeera rice). With audio, transcript is withheld (Lite copied it). `GEMINI_API_KEY` secret set; deployed (version e202766c, migration 0002 applied remote); live `review: true`, `/api/review` 401 without token.
 
-- 28 Nov: merged teammate waiter app `/w/`; fixed its socket to send the token as subprotocol (merge broke `?token=`). Flutter waiter app in `mobile/` (`flutter test` 7/7, arm64 APK builds); deployed 28 Nov (version 6bf2b0c3): `/w/` 200, assetlinks live.
+- 28 Nov: teammate waiter app `/w/` merged (socket token fixed); Flutter app in `mobile/` (7/7 tests, APK builds); `WAITER_EMAILS` optional; `/preview.html` shows the app in 3 phone mocks (not yet deployed).
 
 ## Not verified
 - Flutter APK on a real phone (sign-in, mic, live socket).
