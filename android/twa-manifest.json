@@ -1,6 +1,6 @@
 {
   "packageId": "app.otter.waiter",
-  "host": "otter.example.com",
+  "host": "otter.myotter.workers.dev",
   "name": "Otter Waiter",
   "launcherName": "Otter",
   "display": "standalone",
@@ -14,8 +14,8 @@
   "backgroundColor": "#F7F6F3",
   "enableNotifications": false,
   "startUrl": "/w/",
-  "iconUrl": "http://localhost:8787/w/icons/icon-512.png",
-  "maskableIconUrl": "http://localhost:8787/w/icons/icon-512.png",
+  "iconUrl": "https://otter.myotter.workers.dev/w/icons/icon-512.png",
+  "maskableIconUrl": "https://otter.myotter.workers.dev/w/icons/icon-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "~/.otter/otter-waiter.keystore",
@@ -25,7 +25,7 @@
   "appVersionCode": 1,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "http://localhost:8787/w/manifest.webmanifest",
+  "webManifestUrl": "https://otter.myotter.workers.dev/w/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {},
   "alphaDependencies": {
@@ -34,7 +34,7 @@
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
-  "fullScopeUrl": "https://otter.example.com/w/",
+  "fullScopeUrl": "https://otter.myotter.workers.dev/w/",
   "minSdkVersion": 24,
   "fingerprints": [],
   "additionalTrustedOrigins": [],

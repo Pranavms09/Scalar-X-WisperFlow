@@ -16,19 +16,20 @@ Working skeleton on Cloudflare stack with Firebase auth, ready for feature work 
 ## Done (verified 28 Nov 2026)
 - Waiter app at `/w/` (`public/w/`, branch `waiter-app`): tables grid, hold-to-talk mic, typed and demo input, review card for all intents, choice box, voice haan / nahi, safe resend, live ready banner with chime and speech, offline strip, installable PWA. Role chooser's Waiter card opens it.
 - Headless Chrome at 360 and 430 px: every state, no horizontal scroll; orders reach `/kitchen.html`; smoke test passes.
+- Deployed (open demo mode, auth off) to https://otter.myotter.workers.dev; D1 `otter-db` (APAC) migrated; live smoke test passes.
+- Android APK (TWA, `android/`) built for the live domain, signed with the key in `~/.otter/`; Google Digital Asset Links check: linked.
 
 ## Not verified
 - A successful sign-in end to end (needs a human: Google popup, or a real inbox for email verification).
-- Cloudflare deploy (needs `wrangler login`).
 - Real microphone speech (headless test used typed input).
-- Waiter app on a real phone, audible alerts, HTTPS install.
+- Waiter app and APK on a real phone, audible alerts.
 
 ## Blockers
-None in code. Cloudflare deploy needs the team's account (`wrangler login`).
+None. Live site runs open demo mode: anyone with the link can place orders.
 
 ## Next actions
 1. Sign in once locally (Google or email) and place an order; set `ALLOWED_EMAILS` before any public deploy.
-2. `npx wrangler login`, `npx wrangler d1 create otter-db`, put id in `wrangler.jsonc`, `wrangler secret put` the 4 values, `npm run deploy`, add the `workers.dev` domain to Firebase authorized domains.
+2. To require sign-in on the live site: `wrangler secret put` the Firebase values and `ALLOWED_EMAILS`, add `otter.myotter.workers.dev` to Firebase authorized domains, `npm run deploy`.
 3. P1: offline queue, settings screen, spoken read-back toggle.
 4. Optional Claude agent behind a Worker secret.
 5. Fresh-clone Docker test, demo video, pitch deck.

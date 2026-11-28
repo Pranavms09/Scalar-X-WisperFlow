@@ -7,7 +7,7 @@
   "assets": { "directory": "./public" },
   // Replace database_id with the id printed by `wrangler d1 create otter-db`.
   "d1_databases": [
-    { "binding": "DB", "database_name": "otter-db", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "otter-db", "database_id": "8141727b-2f7e-45ea-9777-2da105a2ccac", "migrations_dir": "migrations" }
   ],
   // One Durable Object per restaurant fans out live order events over WebSocket.
   "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "OrderHub" }] },
