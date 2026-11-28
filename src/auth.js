@@ -46,10 +46,11 @@ export async function verifyUser(env, token) {
   return { uid: payload.sub, email, emailVerified: payload.email_verified === true };
 }
 
-// Waiter list (WAITER_EMAILS, comma-separated). Checked only on the waiter routes.
+// Optional waiter list (WAITER_EMAILS, comma-separated). Checked only on the waiter routes.
+// Unset = any signed-in user may take orders (judges and demo users need no allowlist).
 const EMAIL = /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/;
 
-// The list, or null when it is missing or any entry is not an email (fail closed).
+// The list, or null when it is missing or any entry is not an email.
 export function parseWaiterEmails(value) {
   if (!isSet(value)) return null;
   const list = value.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
@@ -58,7 +59,8 @@ export function parseWaiterEmails(value) {
 
 // Runs after verifyUser. Local demo mode (no Firebase config) keeps working without a list.
 export function checkWaiter(env, user) {
-  if (!authConfig(env).enabled) return;
+  if (!authConfig(env).enabled || !isSet(env.WAITER_EMAILS)) return;
+  // Set but malformed: block rather than guess what the manager meant.
   const list = parseWaiterEmails(env.WAITER_EMAILS);
   if (!list) throw new HttpError(503, 'Waiter list is not set up. Ask the manager');
   if (!(user.email && user.emailVerified && list.includes(user.email))) {

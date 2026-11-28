@@ -106,11 +106,13 @@ test('signed-in accounts that are not waiters are refused', async () => {
   assert.deepEqual(await statuses(WAITERS, await token({ email_verified: false, firebase: { sign_in_provider: 'password' } })), [403, 403, 403]);
 });
 
-test('missing or invalid WAITER_EMAILS blocks waiter orders (fail closed)', async () => {
-  const tok = await token();
-  assert.deepEqual(await statuses(FIREBASE, tok), [503, 503, 503]);
-  assert.deepEqual(await statuses({ ...FIREBASE, WAITER_EMAILS: '' }, tok), [503, 503, 503]);
+test('no WAITER_EMAILS: any signed-in user takes orders; a malformed list still blocks', async () => {
+  const tok = await token({ email: 'judge@anywhere.com' });
+  assert.deepEqual(await statuses(FIREBASE, tok), [400, 400, 400]);
+  assert.deepEqual(await statuses({ ...FIREBASE, WAITER_EMAILS: '' }, tok), [400, 400, 400]);
   assert.deepEqual(await statuses({ ...FIREBASE, WAITER_EMAILS: 'asha@example.com,oops' }, tok), [503, 503, 503]);
+  // Still needs a real sign-in.
+  assert.deepEqual(await statuses(FIREBASE), [401, 401, 401]);
 });
 
 test('existing ALLOWED_EMAILS rule still applies on top', async () => {

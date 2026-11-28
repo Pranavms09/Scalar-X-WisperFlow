@@ -26,7 +26,6 @@ Working skeleton on Cloudflare stack with Firebase auth, ready for feature work 
 None in code. Firebase authorized domain must be added by hand in the console.
 
 ## Next actions
-0. `npx wrangler secret put WAITER_EMAILS`: until set, live voice orders and Gemini checks return 503.
 1. Add `otter.pranavms4848.workers.dev` to Firebase authorized domains, then sign in on the live URL and place an order.
 2. Enable Firebase Anonymous provider so the live "Try the demo, no sign-up" button works (deployed; currently shows "Demo login is not enabled yet").
 3. After judging, set `ALLOWED_EMAILS` (`wrangler secret put ALLOWED_EMAILS`) to close open sign-up.

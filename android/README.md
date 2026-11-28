@@ -9,7 +9,7 @@ Package `app.otter.waiter`, Android 7.0 (API 24) or newer. Generated with Bubble
 The APK has no backend URL of its own. It opens `https://<domain>/w/`, and the waiter app then talks to the Otter Worker on that same domain (`public/w/config.js`, `API_BASE = ''`). So the one production setting is the domain passed to the build.
 
 - **Not configured yet.** `twa-manifest.json` holds the placeholder `set-your-otter-domain.invalid` (the `.invalid` name can never resolve), so an unconfigured build cannot reach any server.
-- **Production:** the domain of the restaurant's own Otter Worker, the same one Kitchen and Billing use. It needs `public/.well-known/assetlinks.json` deployed there, that domain in Firebase Authorized domains, and `WAITER_EMAILS` set on the Worker.
+- **Production:** the domain of the restaurant's own Otter Worker, the same one Kitchen and Billing use. It needs `public/.well-known/assetlinks.json` deployed there, that domain in Firebase Authorized domains. `WAITER_EMAILS` on the Worker is optional (unset = any signed-in user).
 - **Local development:** no APK needed. Run `npm run dev` and open `http://localhost:8787/w/` in Chrome (on a phone over USB: `adb reverse tcp:8787 tcp:8787`, then the same URL).
 - `set-host.mjs` refuses the placeholder, any `.invalid` name, and the retired test deployment.
 

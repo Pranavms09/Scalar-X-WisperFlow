@@ -147,7 +147,7 @@ class _BootState extends State<Boot> {
         _Stage.signIn => SignInScreen(api: api, onDone: () => checkAccess()),
         _Stage.noAccess => _Message(
             title: 'No access',
-            body: '$problem\n\nSigned in as ${api.email ?? 'unknown'}. Ask the manager to add you to the waiter list.',
+            body: '$problem\n\nSigned in as ${api.email ?? 'unknown'}. This server only lets listed waiters take orders.',
             action: FilledButton(onPressed: signOut, child: const Text('Sign out')),
           ),
         _Stage.ready => HomeScreen(api: api, onSignOut: signOut),
@@ -257,7 +257,7 @@ class _SignInScreenState extends State<SignInScreen> {
                   style: const TextStyle(fontSize: 30, fontFamily: 'serif', color: ink)),
               const SizedBox(height: 8),
               Text(
-                creating ? 'Use your work email. We send a link to verify it.' : 'Use the account the manager added to the waiter list.',
+                creating ? 'Use your work email. We send a link to verify it.' : 'Sign in with your email to take orders.',
                 style: const TextStyle(color: stone),
               ),
               const SizedBox(height: 24),

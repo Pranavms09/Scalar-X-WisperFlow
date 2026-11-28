@@ -1,7 +1,7 @@
 // Waiter sign-in for /w/ only (Google or email/password, plus Forgot password).
 // Same Firebase project and SDK version as the website, but a separately named Firebase app,
 // so it never touches the website's own sign-in. No anonymous "demo" sign-in here:
-// only accounts on the server's WAITER_EMAILS list can take orders.
+// any signed-in account takes orders unless the server sets a WAITER_EMAILS list.
 import { el, icon } from '/w/lib.js';
 import { apiUrl } from '/w/config.js';
 
@@ -187,7 +187,7 @@ function signInCard(initialError) {
     const setMode = (create) => {
       creating = create;
       title.replaceChildren(create ? 'Create your ' : 'Welcome back to ', el('em', {}, create ? 'waiter account.' : 'service.'));
-      sub.textContent = create ? 'Use your work email. We send a link to verify it.' : 'Use the account the manager added to the waiter list.';
+      sub.textContent = create ? 'Use your work email. We send a link to verify it.' : 'Sign in with Google or your email to take orders.';
       submit.textContent = create ? 'Create account' : 'Sign in';
       switchMode.textContent = create ? 'Back to sign in' : 'Create account';
       forgot.hidden = create;

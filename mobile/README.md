@@ -4,7 +4,7 @@ Native Android waiter app: same flow as `/w/` (tables, hold-to-speak, review onc
 
 - Server: `https://otter.pranavms4848.workers.dev` by default. Override at build time: `--dart-define=API_BASE=https://<your-otter-domain>`.
 - Sign-in: email/password through the Firebase Auth REST API, using the public config from `/api/config`. No `google-services.json`. Google sign-in is not in the app yet. Server auth off = demo mode.
-- Access: only `WAITER_EMAILS` accounts can take orders (checked by the Worker).
+- Access: any signed-in user can take orders; if the Worker sets `WAITER_EMAILS`, only those emails.
 - Voice: Android speech recognition (`speech_to_text`), languages hi-IN / en-IN / mr-IN. Typed input and sample sentences work without a mic.
 
 ## Build and install

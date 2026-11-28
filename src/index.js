@@ -48,7 +48,7 @@ app.use('/api/*', async (c, next) => {
   await next();
 });
 
-// Waiter actions also need the signed-in account on WAITER_EMAILS. Other routes are unchanged.
+// Waiter actions also need the signed-in account on WAITER_EMAILS when that list is set. Other routes are unchanged.
 const waiterOnly = async (c, next) => {
   checkWaiter(c.env, c.get('user'));
   await next();
