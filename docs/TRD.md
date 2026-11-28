@@ -40,6 +40,8 @@ Dockerfile, docker-compose.yml, .env.example
 |---|---|
 | `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID` | Firebase web config (public values). All three set = auth on |
 | `ALLOWED_EMAILS` | Comma list of verified emails allowed. Empty = any signed-in account |
+| `GEMINI_API_KEY` | Secret. Enables the Gemini order check. Empty = "key not set" |
+| `GEMINI_MODEL` | Optional model id; default `gemini-flash-lite-latest` |
 
 Values empty or starting with `your-` count as not set (`src/auth.js`). Local: `.env` (read by `wrangler dev` and Compose). Production: `wrangler secret put <NAME>`. Never commit `.env`.
 
@@ -60,13 +62,14 @@ JSON bodies, errors `{ "error": "message" }`, money in paise. All `/api/*` excep
 | `GET /api/menu` | Items with `names.hi`, aliases, price, availability |
 | `GET /api/tables` | `[{ number, orderId, status }]`, status `free` when no open order |
 | `POST /api/parse` | `{ transcript, alternatives?, tableNumber? }` → `ParseResult` + `openOrderId` |
+| `POST /api/review` | `{ transcript, intent, items[], audio?{ mimeType, data base64 } }` (1 MB cap) → `{ enabled:false }` or `{ enabled, matches, heard, issues[], items[] }` |
 | `GET /api/orders` | Active orders with lines and `totalPaise` |
 | `GET /api/orders/:id` | One order |
 | `POST /api/orders/confirm` | `{ clientOrderId, tableNumber, source, lines[] }` creates or appends |
 | `POST /api/orders/:id/changes` | `{ clientChangeId, ops[] }` |
 | `POST /api/orders/:id/status` | `{ status: preparing|ready|served|cancelled }` |
 | `POST /api/orders/:id/pay` | Mark paid, frees the table |
-| `GET /api/ws` | WebSocket upgrade; token in `?token=` |
+| `GET /api/ws` | WebSocket upgrade; token as subprotocol `otter, <token>` |
 
 `ParseResult`: `{ engine, table, intent, lines[{ menuItemId, quantity, modifiers, confidence, matchedText }], ops[], unclear[{ text, reason, options, quantity, modifiers }], transcript }`. Intents: `new_order, add_more, remove, set_qty, modifier, confirm, reject, table_only, unknown`. Ops: `add, remove, set_qty, set_modifiers`. Unclear reasons: `ambiguous, low_confidence`.
 
@@ -100,7 +103,7 @@ Server parses up to 3 speech alternatives and keeps the best (fewest unclear, th
 
 ## 9. Testing
 
-- `npm test`: 12 parser fixtures.
+- `npm test`: 12 parser fixtures + 5 Gemini check tests (sanitize, prompt, no-key, mocked call).
 - `BASE=http://localhost:3000 node tests/smoke.mjs`: health, page, parse, confirm, idempotent resend, voice remove, ready, pay, all WebSocket events (auth off).
 - Before pushing: `docker compose up --build`, smoke test, `docker compose down`.
 - Fresh-clone test by a teammate.

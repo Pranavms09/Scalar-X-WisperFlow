@@ -14,7 +14,7 @@ Engine: Cloudflare D1 (SQLite). DDL: `migrations/0001_init.sql` (source of truth
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `restaurants` | `id`, `name`, `waiter_lang`, `kitchen_lang` | One row (`id = 1`, Sardarji Da Dhaba) in the prototype |
+| `restaurants` | `id`, `name` | One row (`id = 1`, Sardarji Da Dhaba) in the prototype |
 | `dining_tables` | `id`, `restaurant_id`, `number` | Unique `(restaurant_id, number)`; tables 1 to 12 |
 | `menu_items` | `id`, `name`, `category`, `price_paise`, `is_veg`, `is_available` | 25 dishes |
 | `menu_translations` | `(menu_item_id, lang)`, `name` | Hindi names seeded |
@@ -23,9 +23,13 @@ Engine: Cloudflare D1 (SQLite). DDL: `migrations/0001_init.sql` (source of truth
 | `order_items` | `order_id`, `menu_item_id`, `quantity` (1 to 50), `modifiers`, `price_paise` (snapshot), `status` (`active`/`cancelled`), `changed_at` | Removed lines kept as cancelled |
 | `order_events` | `order_id`, `client_change_id` (unique), `type`, `payload`, `actor` | Audit log and idempotency key |
 
+Migration `0002` dropped the unused `waiter_lang`, `kitchen_lang` and `idx_orders_status`.
+
+Appends and changes are guarded on the order status read first (`orders.updated_at` stamp, `FRESH` in `src/orders.js`): a write racing with payment changes nothing and returns 409. `set_qty` sets the dish's total: the first active line gets the quantity, later lines of that dish are cancelled.
+
 `created_by` and `actor` hold the signed-in email (or Firebase uid, or `demo`).
 
-Indexes: `idx_orders_one_open_per_table` on `orders(table_id) WHERE status NOT IN ('paid','cancelled')`, `idx_orders_status`, `idx_order_items_order`, `idx_order_events_order`.
+Indexes: `idx_orders_one_open_per_table` on `orders(table_id) WHERE status NOT IN ('paid','cancelled')`, `idx_order_items_order`, `idx_order_events_order`.
 
 ```mermaid
 erDiagram

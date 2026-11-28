@@ -1,9 +1,12 @@
 // Order service on D1. Every write is one atomic D1 batch that also records an order_events row.
 import { MODIFIERS } from './parser/lexicon.js';
+import { RESTAURANT } from './seed.js';
 
-export const RESTAURANT_ID = 1; // shortcut: single restaurant; add per-user restaurant lookup for multi-tenant
+export const RESTAURANT_ID = RESTAURANT.id; // shortcut: single restaurant; add per-user restaurant lookup for multi-tenant
 const ALLOWED_MODS = new Set(Object.keys(MODIFIERS));
 const OPEN = "status NOT IN ('paid','cancelled')";
+// True only if this batch's guarded orders UPDATE (which sets updated_at = ts) won; params: order id, ts.
+const FRESH = 'EXISTS (SELECT 1 FROM orders WHERE id = ? AND updated_at = ?)';
 const NEXT_STATUS = {
   sent: ['preparing', 'ready', 'cancelled'],
   preparing: ['ready', 'cancelled'],
@@ -133,10 +136,11 @@ async function checkedLines(db, lines) {
   });
 }
 
-const insertItem = (db, orderSql, orderParam, l, changedAt) =>
+// fresh = [order id, ts]: insert only if the guarded orders UPDATE in the same batch won.
+const insertItem = (db, orderSql, orderParam, l, changedAt, fresh = null) =>
   db
-    .prepare(`INSERT INTO order_items (order_id, menu_item_id, quantity, modifiers, price_paise, changed_at) SELECT ${orderSql}, ?, ?, ?, ?, ?`)
-    .bind(...orderParam, l.menuItemId, l.quantity, JSON.stringify(l.modifiers), l.pricePaise, changedAt);
+    .prepare(`INSERT INTO order_items (order_id, menu_item_id, quantity, modifiers, price_paise, changed_at) SELECT ${orderSql}, ?, ?, ?, ?, ?${fresh ? ` WHERE ${FRESH}` : ''}`)
+    .bind(...orderParam, l.menuItemId, l.quantity, JSON.stringify(l.modifiers), l.pricePaise, changedAt, ...(fresh ?? []));
 
 // Create the table's open order, or append to it. Same clientOrderId twice returns the same order.
 export async function confirmOrder(db, body, actor) {
@@ -168,12 +172,14 @@ export async function confirmOrder(db, body, actor) {
       return { type: 'order.created', order: await getOrder(db, created.id) };
     }
     const reopen = ['ready', 'served'].includes(open.status);
-    await db.batch([
-      ...lines.map((l) => insertItem(db, '?', [open.id], l, ts)),
-      db.prepare("INSERT INTO order_events (order_id, client_change_id, type, payload, actor) VALUES (?, ?, 'items_added', ?, ?)")
-        .bind(open.id, clientOrderId, payload, actor),
-      db.prepare(`UPDATE orders SET updated_at = ?${reopen ? ", status = 'sent', ready_at = NULL" : ''} WHERE id = ?`).bind(ts, open.id),
+    // Guarded on the status we read, so an order paid meanwhile is never reopened or appended to.
+    const [update] = await db.batch([
+      db.prepare(`UPDATE orders SET updated_at = ?${reopen ? ", status = 'sent', ready_at = NULL" : ''} WHERE id = ? AND status = ?`).bind(ts, open.id, open.status),
+      ...lines.map((l) => insertItem(db, '?', [open.id], l, ts, [open.id, ts])),
+      db.prepare(`INSERT INTO order_events (order_id, client_change_id, type, payload, actor) SELECT ?, ?, 'items_added', ?, ? WHERE ${FRESH}`)
+        .bind(open.id, clientOrderId, payload, actor, open.id, ts),
     ]);
+    if (!update.meta.changes) throw new HttpError(409, 'Table changed at the same time. Please send again');
     return { type: 'order.updated', order: await getOrder(db, open.id) };
   } catch (err) {
     // A concurrent request with the same id or for the same table won the race.
@@ -196,37 +202,50 @@ export async function applyChanges(db, orderId, body, actor) {
   if (['paid', 'cancelled'].includes(order.status)) throw new HttpError(409, 'Order is closed');
   const ts = now();
   const firstActive = '(SELECT id FROM order_items WHERE order_id = ? AND menu_item_id = ? AND status = \'active\' ORDER BY id LIMIT 1)';
+  const fresh = [order.id, ts];
+  const onOrder = new Set(order.lines.filter((l) => l.status === 'active').map((l) => l.menuItemId));
+  // One menu check for all added dishes, not one per dish.
+  const adds = ops.filter((op) => op?.op === 'add');
+  const addLines = adds.length ? await checkedLines(db, adds) : [];
   const stmts = [];
-  let added = false;
   for (const op of ops) {
+    if (op?.op !== 'add' && Number.isInteger(op?.menuItemId) && !onOrder.has(op.menuItemId)) {
+      throw new HttpError(409, 'That dish is not on this order');
+    }
     if (op?.op === 'add') {
-      const [line] = await checkedLines(db, [op]);
-      stmts.push(insertItem(db, '?', [order.id], line, ts));
-      added = true;
+      stmts.push(insertItem(db, '?', [order.id], addLines[adds.indexOf(op)], ts, fresh));
     } else if (op?.op === 'remove' && Number.isInteger(op.menuItemId)) {
-      stmts.push(db.prepare("UPDATE order_items SET status = 'cancelled', changed_at = ? WHERE order_id = ? AND menu_item_id = ? AND status = 'active'")
-        .bind(ts, order.id, op.menuItemId));
+      stmts.push(db.prepare(`UPDATE order_items SET status = 'cancelled', changed_at = ? WHERE order_id = ? AND menu_item_id = ? AND status = 'active' AND ${FRESH}`)
+        .bind(ts, order.id, op.menuItemId, ...fresh));
     } else if (op?.op === 'set_qty' && Number.isInteger(op.menuItemId) && isInt(op.quantity, 1, 50)) {
-      stmts.push(db.prepare(`UPDATE order_items SET quantity = ?, changed_at = ? WHERE id = ${firstActive}`).bind(op.quantity, ts, order.id, op.menuItemId));
+      stmts.push(
+        db.prepare(`UPDATE order_items SET quantity = ?, changed_at = ? WHERE id = ${firstActive} AND ${FRESH}`).bind(op.quantity, ts, order.id, op.menuItemId, ...fresh),
+        // "Add more" rounds are separate lines; the spoken quantity is the dish's new total.
+        db.prepare(`UPDATE order_items SET status = 'cancelled', changed_at = ? WHERE order_id = ? AND menu_item_id = ? AND status = 'active' AND id <> ${firstActive} AND ${FRESH}`)
+          .bind(ts, order.id, op.menuItemId, order.id, op.menuItemId, ...fresh),
+      );
     } else if (op?.op === 'set_modifiers' && Number.isInteger(op.menuItemId) && Array.isArray(op.modifiers) && op.modifiers.every((m) => ALLOWED_MODS.has(m))) {
-      stmts.push(db.prepare(`UPDATE order_items SET modifiers = ?, changed_at = ? WHERE id = ${firstActive}`)
-        .bind(JSON.stringify([...new Set(op.modifiers)]), ts, order.id, op.menuItemId));
+      stmts.push(db.prepare(`UPDATE order_items SET modifiers = ?, changed_at = ? WHERE id = ${firstActive} AND ${FRESH}`)
+        .bind(JSON.stringify([...new Set(op.modifiers)]), ts, order.id, op.menuItemId, ...fresh));
     } else {
       throw new HttpError(400, 'Invalid change');
     }
   }
-  const reopen = added && ['ready', 'served'].includes(order.status);
+  const reopen = adds.length > 0 && ['ready', 'served'].includes(order.status);
+  // Guarded on the status we read, so a change racing with payment writes nothing.
+  stmts.unshift(db.prepare(`UPDATE orders SET updated_at = ?${reopen ? ", status = 'sent', ready_at = NULL" : ''} WHERE id = ? AND status = ?`).bind(ts, order.id, order.status));
   stmts.push(
-    db.prepare("INSERT INTO order_events (order_id, client_change_id, type, payload, actor) VALUES (?, ?, 'changed', ?, ?)")
-      .bind(order.id, clientChangeId, JSON.stringify({ ops }), actor),
-    db.prepare(`UPDATE orders SET updated_at = ?${reopen ? ", status = 'sent', ready_at = NULL" : ''} WHERE id = ?`).bind(ts, order.id),
+    db.prepare(`INSERT INTO order_events (order_id, client_change_id, type, payload, actor) SELECT ?, ?, 'changed', ?, ? WHERE ${FRESH}`)
+      .bind(order.id, clientChangeId, JSON.stringify({ ops }), actor, ...fresh),
   );
+  let update;
   try {
-    await db.batch(stmts);
+    [update] = await db.batch(stmts);
   } catch (err) {
     if (await eventOrderId(db, clientChangeId)) return { type: 'order.updated', order: await getOrder(db, order.id) };
     throw err;
   }
+  if (!update.meta.changes) throw new HttpError(409, 'Order changed at the same time. Refresh and try again');
   return { type: 'order.updated', order: await getOrder(db, order.id) };
 }
 

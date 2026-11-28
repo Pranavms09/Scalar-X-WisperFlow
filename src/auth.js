@@ -7,13 +7,16 @@ const GOOGLE_KEYS = createRemoteJWKSet(
 );
 
 // Placeholders copied from the example file count as "not set".
-const isSet = (v) => typeof v === 'string' && v.trim() !== '' && !v.startsWith('your-');
+export const isSet = (v) => typeof v === 'string' && v.trim() !== '' && !v.startsWith('your-');
+
+const allowedEmails = (env) => String(env.ALLOWED_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
 
 // Public web config only. The Firebase web API key is not a secret; it identifies the project.
+// guests: anonymous demo sign-in works only while no allowlist is set (guests have no email).
 export function authConfig(env) {
   const enabled = isSet(env.FIREBASE_PROJECT_ID) && isSet(env.FIREBASE_API_KEY) && isSet(env.FIREBASE_AUTH_DOMAIN);
   return enabled
-    ? { enabled, apiKey: env.FIREBASE_API_KEY, authDomain: env.FIREBASE_AUTH_DOMAIN, projectId: env.FIREBASE_PROJECT_ID }
+    ? { enabled, apiKey: env.FIREBASE_API_KEY, authDomain: env.FIREBASE_AUTH_DOMAIN, projectId: env.FIREBASE_PROJECT_ID, guests: !allowedEmails(env).length }
     : { enabled };
 }
 
@@ -36,7 +39,7 @@ export async function verifyUser(env, token) {
   if (payload.firebase?.sign_in_provider === 'password' && payload.email_verified !== true) {
     throw new HttpError(403, 'Verify your email first');
   }
-  const allowed = String(env.ALLOWED_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+  const allowed = allowedEmails(env);
   if (allowed.length && !(email && payload.email_verified === true && allowed.includes(email))) {
     throw new HttpError(403, 'This account is not allowed');
   }

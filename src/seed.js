@@ -65,14 +65,18 @@ const DEMO_ORDERS = [
   [2, 'served', 38, [[7, 2, []], [24, 2, []]]],
   [3, 'preparing', 4, [[4, 1, []], [15, 3, []], [20, 1, []]]],
   [4, 'served', 52, [[14, 2, []], [2, 1, []], [18, 4, []], [4, 1, []], [25, 2, []], [24, 1, [], 'cancelled']]],
+  [5, 'sent', 1, [[10, 1, ['EXTRA_SPICY']], [18, 3, []], [21, 1, []]]],
   [6, 'sent', 2, [[2, 1, []], [15, 2, [], 'changed']]],
   [7, 'preparing', 9, [[18, 2, []], [1, 1, ['LESS_SPICY']]]],
+  [8, 'preparing', 12, [[11, 2, []], [16, 4, []], [23, 2, []]]],
   [9, 'ready', 14, [[13, 1, []], [9, 1, []], [17, 2, []]]],
+  [10, 'sent', 3, [[19, 2, []], [12, 1, []], [24, 3, []]]],
   [11, 'ready', 8, [[14, 1, []], [25, 2, []]]],
   [12, 'preparing', 23, [[13, 2, []], [25, 1, ['LESS_SUGAR']], [24, 1, [], 'cancelled']]],
 ];
 
-// shortcut: demo orders seed only an empty orders table; drop this for a real restaurant.
+// shortcut: demo orders top up any table without an open order; drop this for a real restaurant.
+// INSERT OR IGNORE also skips a table that already has an open order (one-open-per-table index).
 // Each order is guarded by its seed event, so a second run (concurrent first requests) adds nothing.
 export function demoOrderStatements(db) {
   const price = new Map(MENU.map((m) => [m.id, m.pricePaise]));

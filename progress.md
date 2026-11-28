@@ -4,24 +4,22 @@
 Working skeleton on Cloudflare stack with Firebase auth, ready for feature work and deploy.
 
 ## Done (verified 27 Nov 2026)
-- Worker (Hono) + D1 schema + first-request seed + Durable Object WebSocket hub.
-- Rule parser: `npm test` 12/12 fixtures pass.
-- Order service: create/append, voice changes, status, pay, idempotent client ids, events.
-- Frontend: station hub, waiter (hold-to-talk, typed, demo, review, choice box), kitchen (live, Hindi/English, CHANGED, Start/Ready/Served), billing (receipt, mark paid with confirm).
-- Firebase auth wired to project `otter-7bb08` (`.env` from `firebase apps:sdkconfig`). Google and email/password providers confirmed live via Identity Toolkit. Gate verified in browser (wrong password message). `/api/*` and socket return 401 without or with a bad token.
+- Worker, D1, seed, WebSocket hub; rule parser 12/12; order service (create/append, changes, status, pay, idempotent); waiter, kitchen, billing screens.
+- Firebase auth (`otter-7bb08`), Google + email/password live; `/api/*` and socket 401 without or with a bad token.
 - `docker compose up --build` on port 3000 with no `.env`: health OK, `tests/smoke.mjs` passes (all 5 socket event types).
 - Headless browser: typed order → choice → Send → kitchen ticket live; 400 px layout fits.
-- Docs rewritten to word caps; old `orderbol-docs/` removed.
-- 28 Nov: landing page at `/` built from the Stitch designs (role chooser moved to `/app.html`). Fonts and photos self-hosted. Headless check at 1440 px and 390 px: no console errors, no horizontal overflow, links work. Smoke test passes with auth off.
-
+- 28 Nov: landing page at `/` (Stitch designs, self-hosted fonts and photos); headless 1440 px and 390 px clean.
 - 28 Nov: deployed to https://otter.pranavms4848.workers.dev (Worker + static + Durable Object). Remote D1 `otter-db` (APAC), migration 0001 applied. Firebase secrets set; `/api/health` 200, `/api/menu` 401 without token. `ALLOWED_EMAILS` deliberately unset: prototype, any signed-in user (judges) gets in.
-- 28 Nov: hub, waiter, kitchen, billing rebuilt in the landing style (Stitch "Otter Voice Dhaba"); restaurant renamed Sardarji Da Dhaba; 8 demo orders seeded when `orders` is empty. Fresh local D1: seed correct, `npm test` 12/12, smoke passes, headless 1440 px and 400 px with no overflow or console errors. Redeployed 28 Nov with Stitch sign-in card, mic error messages and unauthorized-domain message (version bc8452f1); live health 200, /api/menu 401.
+- 28 Nov: all screens restyled (Stitch); Sardarji Da Dhaba with 11 idempotent demo orders; headless 1440/400 px clean. Redeployed (version bc8452f1); live health 200, /api/menu 401.
 - 28 Nov: station hub replaced by a role picker; saved role per user and device opens that screen directly, "Switch role" in headers. Verified headless: pick, revisit redirect, switch, remember off.
+- 28 Nov: Gemini order check (`src/review.js`, `POST /api/review`, waiter records a clip with MediaRecorder alongside speech recognition). `npm test` 17/17 (5 new, Gemini mocked). Local: no key → `review:false` and "Gemini check: key not set"; 400 KB clip accepted on review, 413 on parse; smoke passes. Headless with mocked mismatch: Send disabled, "Use Gemini's items" applies and re-enables.
+- 28 Nov: real Gemini calls pass locally (~1.5 s, `gemini-flash-lite-latest`; full Flash took 12 to 146 s): text match, wrong dish/qty caught, off-menu "pizza" flagged, WebM clip heard and corrected (4 roti + 2 jeera rice). With audio, transcript is withheld (Lite copied it). `GEMINI_API_KEY` secret set; deployed (version e202766c, migration 0002 applied remote); live `review: true`, `/api/review` 401 without token.
 
 ## Not verified
 - A successful sign-in end to end (needs a human: Google popup, or a real inbox for email verification).
 - Sign-in on the live URL (needs `otter.pranavms4848.workers.dev` in Firebase authorized domains).
 - Real microphone speech (headless test used typed input).
+- Android Chrome running MediaRecorder and speech recognition at once.
 
 ## Blockers
 None in code. Firebase authorized domain must be added by hand in the console.

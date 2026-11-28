@@ -56,6 +56,8 @@ export function parse(transcript, { menu, openOrder = null, tableNumber = null }
   }
 
   // 5. Dishes: fuzzy match on what is left, best window first.
+  // A window's scores never change, so compute each once (long chatter was ~1 s of CPU without this).
+  const scored = new Map();
   for (;;) {
     let best = null;
     for (let len = 4; len >= 1; len--) {
@@ -63,7 +65,8 @@ export function parse(transcript, { menu, openOrder = null, tableNumber = null }
         if (!free(i, len)) continue;
         const text = tokens.slice(i, i + len).join(' ');
         if (text.length < 3) continue;
-        const cands = fuzzyCandidates(index, text);
+        if (!scored.has(text)) scored.set(text, fuzzyCandidates(index, text));
+        const cands = scored.get(text);
         if (cands[0]?.score >= ASK && (!best || cands[0].score > best.candidates[0].score)) {
           best = { start: i, end: i + len, text, candidates: cands };
         }

@@ -15,20 +15,23 @@ flowchart LR
     R[Hono routes src/index.js]
     V[verifyUser src/auth.js]
     P[Parser src/parser]
+    X[Gemini check src/review.js]
     O[Order service src/orders.js]
   end
   H[(Durable Object OrderHub src/hub.js)]
   D[(D1 otter-db)]
   G[Google JWKS]
+  GM[Gemini API]
   F -- ID token --> W & K & B
   W & K & B -- GET pages --> A
   W -- REST + Bearer token --> R
   K & B -- REST --> R
   R --> V --> G
   R --> P
+  R --> X --> GM
   R --> O --> D
   R -- POST broadcast --> H
-  W & K & B -- WebSocket /api/ws?token --> R --> H
+  W & K & B -- WebSocket /api/ws, token as subprotocol --> R --> H
   H -- order events --> W & K & B
 ```
 
@@ -41,6 +44,7 @@ flowchart LR
 | Routes | Validation entry, auth middleware, first-request seed, broadcast after writes | `src/index.js` |
 | Auth | Firebase config exposure, ID-token verification, verified-email rule for password accounts, email allowlist | `src/auth.js` |
 | Parser | Transcript to `ParseResult` using menu + open order; pure | `src/parser/*` |
+| Gemini check | Optional second opinion: voice clip + transcript + parsed items + menu → `{ matches, heard, issues, items }`; output sanitized to real menu ids | `src/review.js` |
 | Order service | Menu load, tables, create/append, changes, status, pay; idempotency and events | `src/orders.js` |
 | Hub | Holds hibernating WebSockets; `POST` broadcasts to all | `src/hub.js` |
 | Seed | Sardarji Da Dhaba data, demo orders, tests | `src/seed.js` |
@@ -55,7 +59,7 @@ flowchart LR
 
 ## Key flows
 
-New order: hold mic → speech text → `POST /api/parse` (server finds table, loads its open order, parses up to 3 alternatives, returns best) → review card, choice box if unclear → `POST /api/orders/confirm` with `clientOrderId` → D1 batch (order, items, event) → Worker posts full order to hub → hub sends `order.created` to every socket → kitchen and billing render.
+New order: hold mic → speech text → `POST /api/parse` (server finds table, loads its open order, parses up to 3 alternatives, returns best) → review card, choice box if unclear; meanwhile `POST /api/review` sends the recorded clip to Gemini (key set only); a mismatch blocks Send until the waiter taps "Use Gemini's items" or "Keep mine" → `POST /api/orders/confirm` with `clientOrderId` → D1 batch (order, items, event) → Worker posts full order to hub → hub sends `order.created` to every socket → kitchen and billing render.
 
 Correction: "dal do nahi teen" → parse with open-order context → `set_qty` op → `POST /api/orders/:id/changes` → items updated with `changed_at` → `order.updated` → kitchen shows CHANGED.
 

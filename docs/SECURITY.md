@@ -15,7 +15,8 @@ Rules:
 1. No real key in code, docs, screenshots, the demo video, the deck or commit messages.
 2. The app starts with no keys. Empty values or values starting with `your-` count as not set.
 3. The Firebase web config (`apiKey`, `authDomain`, `projectId`) is public by design and is served by `/api/config`. Security comes from token verification and Firebase settings, not from hiding it. Still keep it out of git so the repo works for anyone.
-4. Future paid keys (Anthropic, Wispr) live only in Worker secrets, never in the frontend; set a spend limit on each.
+4. Paid keys (`GEMINI_API_KEY`; future Anthropic, Wispr) live only in Worker secrets, never in the frontend; set a spend limit on each. Gemini key goes in the `x-goog-api-key` header, never a URL. `/api/review` needs sign-in; open demo mode lets anyone spend the key.
+5. Gemini replies are untrusted: `sanitize()` keeps only available menu ids, qty 1 to 50, known modifiers. Waiter still confirms. Voice clip goes to Google only with the key set; not stored.
 
 Before every push:
 ```
@@ -29,8 +30,8 @@ If a key leaks: revoke it at the provider first, create a new one, check usage, 
 - Firebase project `otter-7bb08` (`.firebaserc`, providers in `firebase.json`): Google and email/password sign-in in the browser; the Firebase JS SDK loads from `www.gstatic.com` only when auth is configured.
 - Every `/api/*` route except `health` and `config` calls `verifyUser` (`src/auth.js`): RS256 signature against Google's published keys (`jose` remote JWKS, cached per isolate), `iss = https://securetoken.google.com/<projectId>`, `aud = <projectId>`, expiry checked. Failure → 401. Email/password tokens without a verified email → 403 (anyone could register someone else's address); the gate sends a verification email and signs the user out until verified.
 - `ALLOWED_EMAILS` set: the token must carry a verified email in the list, else 403 (this also blocks demo guests). Empty: any signed-in user, so set it once judging ends.
-- Demo login: "Try the demo" uses Firebase anonymous sign-in (provider enabled in the console). Guests get full staff access with no email; acceptable for the prototype's fake data only.
-- WebSocket: browsers cannot send headers, so the ID token goes in `?token=`. Tokens expire in one hour; Cloudflare request logs may record URLs. Upgrade path: send the token as the first socket message.
+- Demo login: "Try the demo" uses Firebase anonymous sign-in (provider enabled in the console). Guests get full staff access with no email; acceptable for the prototype's fake data only. `/api/config` sends `guests: false` once `ALLOWED_EMAILS` is set, and the gate hides the button and signs out old guest sessions.
+- WebSocket: browsers cannot send headers, so the ID token goes as a subprotocol (`Sec-WebSocket-Protocol: otter, <token>`), never in the URL, which request logs record. The hub echoes `otter`.
 - No Firebase config = open demo mode (anyone with the URL can write). Never deploy publicly without Firebase config.
 - Every write records the actor email in `order_events.actor`.
 - Firebase console: restrict authorized domains to the `workers.dev` URL, custom domain and `localhost`; enable only Google and email/password.

@@ -38,6 +38,23 @@ assert.equal(fix.intent, 'remove');
 const changed = await call(`/api/orders/${order.id}/changes`, { clientChangeId: crypto.randomUUID(), ops: fix.ops });
 assert.equal(changed.totalPaise, 22000);
 
+// Each "add more" round is its own line; a spoken quantity sets the dish's total across all of them.
+const roti = (n) => call('/api/orders/confirm', { clientOrderId: crypto.randomUUID(), tableNumber: table, source: 'demo', lines: [{ menuItemId: 15, quantity: n, modifiers: [] }] });
+await roti(4);
+await roti(2);
+const qty = await call('/api/parse', { transcript: 'roti teen kar do', tableNumber: table });
+assert.equal(qty.intent, 'set_qty');
+const fixed = await call(`/api/orders/${order.id}/changes`, { clientChangeId: crypto.randomUUID(), ops: qty.ops });
+const rotiQty = fixed.lines.filter((l) => l.menuItemId === 15 && l.status === 'active').reduce((n, l) => n + l.quantity, 0);
+assert.equal(rotiQty, 3);
+assert.equal(fixed.totalPaise, 22000 + 3 * 1500);
+
+// A change for a dish not on the order must fail loudly, and a non-JSON body is a 400, not a 500.
+const post = (path, body) => fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+const missing = await post(`/api/orders/${order.id}/changes`, JSON.stringify({ clientChangeId: crypto.randomUUID(), ops: [{ op: 'remove', menuItemId: 24 }] }));
+assert.equal(missing.status, 409);
+assert.equal((await post('/api/orders/confirm', 'not json')).status, 400);
+
 await call(`/api/orders/${order.id}/status`, { status: 'ready' });
 const paid = await call(`/api/orders/${order.id}/pay`, {});
 assert.equal(paid.status, 'paid');

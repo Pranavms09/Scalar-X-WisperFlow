@@ -88,11 +88,12 @@ export async function boot() {
       resolve(u);
     });
   });
-  if (currentUser && needsVerification(currentUser)) {
+  // Unverified email accounts, and guest sessions left over from before an allowlist was set, start over.
+  if (currentUser && (needsVerification(currentUser) || (currentUser.isAnonymous && !config.auth.guests))) {
     await authLib.signOut(firebaseAuth);
     currentUser = null;
   }
-  if (!currentUser) currentUser = await signInGate(authLib);
+  if (!currentUser) currentUser = await signInGate(authLib, config.auth.guests);
   setWho(currentUser.isAnonymous ? 'demo guest' : (currentUser.email ?? 'signed in'), () => authLib.signOut(firebaseAuth).then(() => location.reload()));
   return config;
 }
@@ -138,7 +139,7 @@ function googleMark() {
 }
 
 // Full-screen overlay, independent of each page's layout. Layout follows the Stitch "Sign in" screen.
-function signInGate(authLib) {
+function signInGate(authLib, guests) {
   return new Promise((resolve) => {
     let creating = false;
     const title = el('h1', { id: 'gate-title' });
@@ -151,7 +152,7 @@ function signInGate(authLib) {
       message.className = `gate-note ${kind}`;
       message.replaceChildren(...(text ? [kind === 'error' ? icon('alert') : '', el('span', {}, text)] : []));
     };
-    const buttons = () => [submit, google, demo, switchMode, forgot, reveal];
+    const buttons = () => [submit, google, demo, switchMode, forgot, reveal].filter(Boolean);
     const attempt = async (signIn) => {
       note('');
       buttons().forEach((b) => (b.disabled = true));
@@ -177,8 +178,8 @@ function signInGate(authLib) {
       type: 'button',
       onclick: () => attempt(() => authLib.signInWithPopup(firebaseAuth, new authLib.GoogleAuthProvider())),
     }, googleMark(), 'Continue with Google');
-    // Firebase anonymous sign-in: judges get straight in, no account needed.
-    const demo = el('button', {
+    // Firebase anonymous sign-in: judges get straight in, no account needed. Hidden once an email allowlist is set.
+    const demo = guests && el('button', {
       class: 'gate-btn ghost',
       type: 'button',
       onclick: () => attempt(() => authLib.signInAnonymously(firebaseAuth)),
@@ -302,7 +303,8 @@ export function live(onEvent) {
   async function connect() {
     const t = await token();
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    const ws = new WebSocket(`${proto}://${location.host}/api/ws${t ? `?token=${encodeURIComponent(t)}` : ''}`);
+    // Token as a subprotocol, not in the URL, so it never lands in request logs.
+    const ws = new WebSocket(`${proto}://${location.host}/api/ws`, t ? ['otter', t] : []);
     ws.onopen = () => {
       delay = 1000;
       setBadge(true);

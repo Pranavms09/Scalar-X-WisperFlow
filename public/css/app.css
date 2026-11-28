@@ -425,3 +425,6 @@ body.gate-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Gemini check line under the review. */
+.check { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; font-size: 14px; color: var(--stone); }

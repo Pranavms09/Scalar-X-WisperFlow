@@ -17,7 +17,7 @@ const DEMO = [
 const TITLES = { new_order: 'New order', add_more: 'Add to table', remove: 'Remove', set_qty: 'Change quantity', modifier: 'Change request' };
 const CHANGE_OP = { remove: 'remove', set_qty: 'set_qty', modifier: 'set_modifiers' };
 
-await boot();
+const config = await boot();
 const menu = await api('/api/menu');
 const menuById = new Map(menu.map((m) => [m.id, m]));
 const state = { tables: [], table: null, open: null, draft: null, busy: false, filter: 'all' };
@@ -41,6 +41,11 @@ async function loadOpen() {
 const showPanel = () => matchMedia('(max-width: 899px)').matches && $('.order-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
 
 async function selectTable(n) {
+  // A draft spoken for one table must never be sent to another.
+  if (state.draft?.table && state.draft.table !== n) {
+    state.draft = null;
+    toast('Draft discarded: it was for another table');
+  }
   state.table = n;
   renderTables();
   await loadOpen();
@@ -81,7 +86,7 @@ function renderPanel() {
   renderReview();
 }
 
-async function handleTranscript(text, alternatives, source) {
+async function handleTranscript(text, alternatives, source, clip = null) {
   if (!text.trim()) return heard("Couldn't hear clearly. Please say it again");
   heard(`Heard: "${text}"`);
   let r;
@@ -102,12 +107,73 @@ async function handleTranscript(text, alternatives, source) {
     intent: r.intent,
     op: CHANGE_OP[r.intent] ?? null,
     orderId: r.openOrderId,
+    table: r.table ?? state.table,
     items: r.lines.map((l) => ({ menuItemId: l.menuItemId, quantity: l.quantity, modifiers: l.modifiers })),
     unclear: r.unclear,
     clientId: newId(),
     source,
   };
   renderReview();
+  checkDraft(state.draft, text, clip);
+}
+
+const toBase64 = (blob) =>
+  new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1]);
+    r.onerror = reject;
+    r.readAsDataURL(blob);
+  });
+
+// Second opinion from Gemini: recording (or text) vs parsed items vs menu. Runs once per draft.
+async function checkDraft(d, transcript, clip) {
+  if (!config.review) {
+    d.check = { status: 'off' };
+    return renderReview();
+  }
+  d.check = { status: 'pending' };
+  renderReview();
+  try {
+    const blob = await clip;
+    // About 700 KB of audio stays under the 1 MB request cap after base64.
+    const audio = blob && blob.size < 700 * 1024 ? { mimeType: blob.type, data: await toBase64(blob) } : undefined;
+    const r = await api('/api/review', { transcript, intent: d.intent, items: d.items, audio });
+    d.check = { status: r.matches ? 'ok' : 'mismatch', ...r };
+  } catch (err) {
+    d.check = { status: 'error', message: err.message };
+  }
+  if (state.draft === d) renderReview();
+}
+
+function checkView(d) {
+  const c = d.check;
+  if (!c) return '';
+  const note = (...text) => el('p', { class: 'check' }, ...text);
+  if (c.status === 'off') return note('Gemini check: key not set');
+  if (c.status === 'pending') return note('Gemini is checking the order…');
+  if (c.status === 'error') return note(`Gemini check skipped: ${c.message}`);
+  if (c.status === 'ok') return note(icon('check'), 'Gemini agrees with this order');
+  if (c.status === 'kept') return note('Kept your version over Gemini');
+  const use = () => {
+    d.items = c.items.map((i) => ({ ...i, modifiers: [...i.modifiers] }));
+    d.unclear = [];
+    d.check = { status: 'ok' };
+    renderReview();
+  };
+  const keep = () => {
+    d.check = { status: 'kept' };
+    renderReview();
+  };
+  return el('div', { class: 'ask', role: 'group', 'aria-label': 'Gemini found a mismatch' },
+    el('strong', {}, 'Gemini heard something different'),
+    c.heard && el('p', { class: 'hint' }, `Heard: "${c.heard}"`),
+    c.issues.map((s) => el('p', { class: 'hint' }, s)),
+    c.items.map((i) => el('p', { class: 'leader' }, `${i.quantity} ${menuById.get(i.menuItemId).name}`, el('i'), i.modifiers.map((m) => MOD_LABELS[m]?.en ?? m).join(', '))),
+    el('div', { class: 'options' },
+      c.items.length > 0 && el('button', { class: 'btn small', onclick: use }, "Use Gemini's items"),
+      el('button', { class: 'btn small', onclick: keep }, 'Keep mine'),
+    ),
+  );
 }
 
 function lineView(item, d) {
@@ -156,13 +222,15 @@ function renderReview() {
   const d = state.draft;
   if (!d) return $('#review').replaceChildren();
   const total = d.items.reduce((s, i) => s + menuById.get(i.menuItemId).pricePaise * i.quantity, 0);
-  const blocked = state.busy || d.unclear.length > 0 || d.items.length === 0 || !state.table;
+  const mismatch = d.check?.status === 'mismatch';
+  const blocked = state.busy || mismatch || d.unclear.length > 0 || d.items.length === 0 || !state.table;
   $('#review').replaceChildren(el('div', { class: 'review' },
     el('h3', {}, TITLES[d.intent] ?? 'Order'),
     d.items.map((i) => lineView(i, d)),
     d.unclear.map((u) => askView(u, d)),
+    checkView(d),
     !d.op && el('div', { class: 'total' }, el('span', {}, 'Total'), el('span', { class: 'mono' }, rupees(total))),
-    el('p', { class: 'hint' }, !state.table ? 'Pick a table first' : d.unclear.length ? 'Pick one option above, then send' : 'Say "haan" or tap Send'),
+    el('p', { class: 'hint' }, !state.table ? 'Pick a table first' : mismatch ? "Use Gemini's items or keep yours, then send" : d.unclear.length ? 'Pick one option above, then send' : 'Say "haan" or tap Send'),
     el('div', { class: 'actions' },
       el('button', { class: 'btn primary', disabled: blocked, onclick: send }, icon('check'), 'Send to kitchen'),
       el('button', { class: 'btn', onclick: () => { state.draft = null; renderReview(); } }, 'Discard'),
@@ -172,7 +240,7 @@ function renderReview() {
 
 async function send() {
   const d = state.draft;
-  if (!d || state.busy || d.unclear.length || !d.items.length || !state.table) return;
+  if (!d || state.busy || d.check?.status === 'mismatch' || d.unclear.length || !d.items.length || !state.table) return;
   state.busy = true;
   renderReview();
   try {
@@ -209,6 +277,30 @@ const MIC_ERRORS = {
   aborted: 'Listening stopped.',
 };
 
+// Records the same speech for the Gemini check. Any failure just means a text-only check.
+function recordClip() {
+  const started = navigator.mediaDevices?.getUserMedia({ audio: true })
+    .then((stream) => {
+      const rec = new MediaRecorder(stream, { audioBitsPerSecond: 24000 });
+      const chunks = [];
+      rec.ondataavailable = (e) => chunks.push(e.data);
+      const done = new Promise((resolve) => {
+        rec.onstop = () => resolve(new Blob(chunks, { type: rec.mimeType }));
+      });
+      rec.start();
+      return { stream, rec, done };
+    })
+    .catch(() => null);
+  return async () => {
+    const r = await started;
+    if (!r) return null;
+    if (r.rec.state !== 'inactive') r.rec.stop();
+    const blob = await r.done;
+    r.stream.getTracks().forEach((t) => t.stop());
+    return blob.size ? blob : null;
+  };
+}
+
 // Press and hold to talk, using the browser's speech recognition.
 function setupMic() {
   const mic = $('#mic');
@@ -229,6 +321,7 @@ function setupMic() {
     rec.continuous = false;
     let finals = [];
     let failed = false;
+    const stopClip = config.review && window.MediaRecorder ? recordClip() : null;
     rec.onresult = (e) => {
       finals = [];
       let interim = '';
@@ -246,12 +339,14 @@ function setupMic() {
       mic.classList.remove('listening');
       $('#mic-caption').textContent = 'Hold and speak';
       rec = null;
+      // Always stop, so the mic is released even when nothing was heard.
+      const clip = stopClip?.() ?? null;
       if (!finals.length) {
         if (!failed) heard("Didn't catch that. Keep holding the button while you speak.");
         return;
       }
       const alts = finals.length === 1 ? Array.from(finals[0], (a) => a.transcript) : [finals.map((r) => r[0].transcript).join(' ')];
-      handleTranscript(alts[0], alts.slice(1), 'voice');
+      handleTranscript(alts[0], alts.slice(1), 'voice', clip);
     };
     mic.classList.add('listening');
     $('#mic-caption').textContent = 'Listening… release to send';
@@ -261,6 +356,7 @@ function setupMic() {
       rec.start();
     } catch (err) {
       rec = null;
+      stopClip?.();
       mic.classList.remove('listening');
       heard(`Could not start the microphone: ${err.message}`);
     }

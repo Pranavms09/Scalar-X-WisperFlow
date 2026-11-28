@@ -10,7 +10,7 @@
 - Auth: Firebase project `otter-7bb08`, Google + email/password (email must be verified), verified in Worker with `jose`; `ALLOWED_EMAILS` allowlist; no config = open demo mode (hackathon "no keys" rule).
 - Docker Compose runs `wrangler dev` on port 3000 (hackathon rule kept).
 - Screens reload a snapshot on reconnect instead of event replay.
-- Rule parser first; Claude agent and Wispr Flow are optional, not built.
+- Rule parser first; optional Gemini check (`src/review.js`, `GEMINI_API_KEY`) reviews voice clip vs parsed items vs menu; mismatch blocks Send until waiter chooses. Claude agent and Wispr Flow not built.
 
 ## Constraints
 - Hackathon rules: `CLAUDE.md`. Submit by 30 Nov 2026, 11:59 pm IST.

@@ -13,7 +13,9 @@ export class OrderHub extends DurableObject {
       const [client, server] = Object.values(new WebSocketPair());
       this.ctx.acceptWebSocket(server);
       server.send(JSON.stringify({ type: 'hello', ts: new Date().toISOString() }));
-      return new Response(null, { status: 101, webSocket: client });
+      // Echo the subprotocol the browser offered ("otter, <token>"), or the browser drops the socket.
+      const offered = request.headers.get('Sec-WebSocket-Protocol')?.startsWith('otter');
+      return new Response(null, { status: 101, webSocket: client, headers: offered ? { 'Sec-WebSocket-Protocol': 'otter' } : {} });
     }
     if (request.method === 'POST') {
       const message = await request.text();
