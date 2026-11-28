@@ -900,9 +900,11 @@ h1 {
 
 /* Sign-in card: hide the voice dock and alerts until the waiter is signed in. */
 
+/* The live badge would read "offline" before sign-in (no socket yet), so hide it too. */
 body.gated .dock,
 body.gated #offline,
-body.gated #banner {
+body.gated #banner,
+body.gated #conn {
   display: none !important;
 }
 
