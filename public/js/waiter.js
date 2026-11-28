@@ -17,7 +17,7 @@ const DEMO = [
 const TITLES = { new_order: 'New order', add_more: 'Add to table', remove: 'Remove', set_qty: 'Change quantity', modifier: 'Change request' };
 const CHANGE_OP = { remove: 'remove', set_qty: 'set_qty', modifier: 'set_modifiers' };
 
-await boot();
+await boot({ signIn: true });
 const menu = await api('/api/menu');
 const menuById = new Map(menu.map((m) => [m.id, m]));
 const state = { tables: [], table: null, open: null, draft: null, busy: false };

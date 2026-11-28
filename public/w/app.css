@@ -897,3 +897,30 @@ h1 {
     animation: none;
   }
 }
+
+/* Sign-in card: hide the voice dock and alerts until the waiter is signed in. */
+
+body.gated .dock,
+body.gated #offline,
+body.gated #banner {
+  display: none !important;
+}
+
+body.gated main {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.gate input[type="email"],
+.gate input[type="password"] {
+  font-size: 17px;
+}
+
+.btn.link {
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

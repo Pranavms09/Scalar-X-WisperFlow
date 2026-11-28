@@ -67,10 +67,20 @@ export function toast(message, isError = false) {
 let currentUser = null;
 let firebaseAuth = null;
 
-// Loads config; when Firebase is configured, blocks the page behind sign-in (Google or verified email).
-export async function boot() {
+// Never settles: stops a page module after it has shown a final message.
+const halt = () => new Promise(() => {});
+
+// Loads config. With { signIn: true } (the waiter screens) it blocks the page behind sign-in
+// (Google or verified email) and checks the account is on the waiter list.
+// Kitchen, billing and the role chooser call boot() without it and stay open.
+export async function boot({ signIn = false } = {}) {
   const config = await fetch('/api/config').then((r) => r.json());
+  if (!signIn) return config;
   if (!config.auth.enabled) {
+    if (config.auth.required) {
+      showCard('Sign-in is not set up yet', 'This server needs Firebase settings before waiters can sign in. Ask the manager.');
+      return halt();
+    }
     setWho('demo mode, auth not set');
     return config;
   }
@@ -78,6 +88,9 @@ export async function boot() {
   const authLib = await import(`${FIREBASE}/firebase-auth.js`);
   const fbApp = initializeApp({ apiKey: config.auth.apiKey, authDomain: config.auth.authDomain, projectId: config.auth.projectId });
   firebaseAuth = authLib.getAuth(fbApp);
+  // Finishes a Google redirect sign-in (used inside the installed app); errors show on the sign-in card.
+  let redirectError = null;
+  await authLib.getRedirectResult(firebaseAuth).catch((err) => (redirectError = err));
   currentUser = await new Promise((resolve) => {
     const stop = authLib.onAuthStateChanged(firebaseAuth, (u) => {
       stop();
@@ -88,9 +101,27 @@ export async function boot() {
     await authLib.signOut(firebaseAuth);
     currentUser = null;
   }
-  if (!currentUser) currentUser = await signInGate(authLib);
-  setWho(currentUser.email ?? 'signed in', () => authLib.signOut(firebaseAuth).then(() => location.reload()));
+  if (!currentUser) currentUser = await signInGate(authLib, redirectError);
+  const signOut = () => authLib.signOut(firebaseAuth).then(() => location.reload());
+  setWho(currentUser.email ?? 'signed in', signOut);
+  // The server has the final say on who is a waiter.
+  try {
+    await api('/api/me');
+  } catch (err) {
+    showCard('No access', err.message, el('button', { class: 'btn primary', type: 'button', onclick: signOut }, 'Sign out'));
+    return halt();
+  }
   return config;
+}
+
+// A full-page message in place of the screen (sign-in not set up, account not allowed).
+function showCard(title, text, action) {
+  const main = document.querySelector('main') ?? document.body;
+  document.body.classList.add('gated');
+  main.replaceChildren(el('div', { class: 'gate card', role: 'alert' },
+    el('h2', {}, title),
+    el('p', { class: 'muted' }, text),
+    action));
 }
 
 const PASSWORD_ERRORS = {
@@ -100,16 +131,25 @@ const PASSWORD_ERRORS = {
   'auth/weak-password': 'Password needs at least 6 characters',
   'auth/popup-closed-by-user': 'Sign-in window was closed',
   'auth/too-many-requests': 'Too many attempts. Try again later',
+  'auth/unauthorized-domain': 'This address is not allowed in Firebase yet. Ask the manager',
+  'auth/network-request-failed': 'No connection. Check the internet and try again',
+  'auth/user-disabled': 'This account is turned off. Ask the manager',
 };
+
+// Installed app (home screen or Android): popups are unreliable, so Google sign-in uses a redirect.
+const isInstalledApp = () => window.matchMedia?.('(display-mode: standalone)').matches || document.referrer.startsWith('android-app://');
+const POPUP_FALLBACK = new Set(['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported']);
 
 // Email/password accounts must verify their address; the server rejects them otherwise.
 const needsVerification = (user) => user.providerData.some((p) => p.providerId === 'password') && !user.emailVerified;
 
-function signInGate(authLib) {
+function signInGate(authLib, redirectError) {
   const main = document.querySelector('main') ?? document.body;
   const saved = [...main.childNodes];
+  document.body.classList.add('gated');
   return new Promise((resolve) => {
     const message = el('p', { class: 'muted', 'aria-live': 'polite' });
+    if (redirectError) message.textContent = PASSWORD_ERRORS[redirectError.code] ?? `Sign-in failed (${redirectError.code ?? redirectError.message})`;
     const email = el('input', { type: 'email', autocomplete: 'username', placeholder: 'Email', 'aria-label': 'Email', required: true });
     const password = el('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Password, 6+ characters', 'aria-label': 'Password', required: true, minlength: '6' });
     const attempt = async (signIn) => {
@@ -123,16 +163,42 @@ function signInGate(authLib) {
           return;
         }
         main.replaceChildren(...saved);
+        document.body.classList.remove('gated');
         resolve(user);
       } catch (err) {
         message.textContent = PASSWORD_ERRORS[err.code] ?? `Sign-in failed (${err.code ?? err.message})`;
       }
     };
-    const google = el('button', {
+    const googleSignIn = async () => {
+      const provider = new authLib.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      if (isInstalledApp()) return authLib.signInWithRedirect(firebaseAuth, provider).then(halt);
+      try {
+        return await authLib.signInWithPopup(firebaseAuth, provider);
+      } catch (err) {
+        if (POPUP_FALLBACK.has(err.code)) return authLib.signInWithRedirect(firebaseAuth, provider).then(halt);
+        throw err;
+      }
+    };
+    const google = el('button', { type: 'button', class: 'btn primary', onclick: () => attempt(googleSignIn) }, 'Sign in with Google');
+    const forgot = el('button', {
       type: 'button',
-      class: 'btn primary',
-      onclick: () => attempt(() => authLib.signInWithPopup(firebaseAuth, new authLib.GoogleAuthProvider())),
-    }, 'Sign in with Google');
+      class: 'btn link',
+      onclick: async () => {
+        if (!email.value || !email.checkValidity()) {
+          message.textContent = 'Type your email above, then tap Forgot password.';
+          email.focus();
+          return;
+        }
+        try {
+          await authLib.sendPasswordResetEmail(firebaseAuth, email.value);
+          // Same message either way, so the form does not reveal which emails have accounts.
+          message.textContent = `If ${email.value} has an account, a reset link is on its way. Check the inbox and spam.`;
+        } catch (err) {
+          message.textContent = PASSWORD_ERRORS[err.code] ?? `Could not send the reset email (${err.code ?? err.message})`;
+        }
+      },
+    }, 'Forgot password?');
     const form = el('form', {
       class: 'gate-form',
       onsubmit: (e) => {
@@ -149,10 +215,11 @@ function signInGate(authLib) {
         type: 'button',
         onclick: () => form.reportValidity() && attempt(() => authLib.createUserWithEmailAndPassword(firebaseAuth, email.value, password.value)),
       }, 'Create account'),
-    ));
+    ),
+    forgot);
     main.replaceChildren(el('div', { class: 'gate card' },
       el('h2', {}, 'Sign in to Otter'),
-      el('p', { class: 'muted' }, 'Staff accounts only.'),
+      el('p', { class: 'muted' }, 'Waiters only. Use the account the manager added.'),
       google,
       el('p', { class: 'muted' }, 'or with email'),
       form,

@@ -434,7 +434,7 @@ const voiceOn = setupMic(ui.mic, {
 render();
 
 try {
-  await boot();
+  await boot({ signIn: true });
   const [menu] = await Promise.all([api('/api/menu'), refreshTables()]);
   state.menu = new Map(menu.map((m) => [m.id, m]));
   render();
