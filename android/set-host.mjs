@@ -6,8 +6,17 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const [domain, assetBase = `https://${domain}`] = process.argv.slice(2);
-if (!domain || domain.includes('/') || domain.includes(':')) {
-  console.error('Give a bare domain, for example: otter.your-name.workers.dev');
+
+// Domains that must never be built into the APK: the unconfigured placeholder, and the retired
+// test deployment (a separate Worker and database, not the restaurant's system).
+const REFUSED = new Set(['set-your-otter-domain.invalid', 'otter.myotter.workers.dev']);
+
+if (!domain || domain.includes('/') || domain.includes(':') || !domain.includes('.')) {
+  console.error('Give the bare domain of the deployed Otter Worker, for example: otter.your-team.workers.dev');
+  process.exit(1);
+}
+if (REFUSED.has(domain.toLowerCase()) || domain.toLowerCase().endsWith('.invalid')) {
+  console.error(`Refusing to build for ${domain}: set the domain of the restaurant's own Otter deployment.`);
   process.exit(1);
 }
 

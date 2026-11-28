@@ -1,7 +1,7 @@
 // Press-and-hold mic using the browser's speech recognition.
 // The page passes callbacks, so this file only knows about speech, not orders.
 
-const SPEECH_LANG = 'hi-IN';
+const DEFAULT_LANG = 'hi-IN';
 const MIN_HOLD_MS = 400;
 
 export const MIC_MSG = {
@@ -13,7 +13,7 @@ export const MIC_MSG = {
   network: 'Voice needs internet. Type the order instead.',
 };
 
-// cb: { setMic(mode), say(text, tone), heard(text), openTyped(focus), isBusy(), onText(text, alternatives) }
+// cb: { setMic(mode), say(text, tone), heard(text), focusTyped(), getLang(), isBusy(), onText(text, alternatives) }
 export function setupMic(button, cb) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) {
@@ -21,7 +21,6 @@ export function setupMic(button, cb) {
     button.title = MIC_MSG.noVoice;
     cb.setMic('off');
     cb.say(MIC_MSG.noVoice);
-    cb.openTyped(false);
     return false;
   }
 
@@ -36,7 +35,7 @@ export function setupMic(button, cb) {
     finals = [];
     failed = false;
     rec = new SR();
-    rec.lang = SPEECH_LANG;
+    rec.lang = cb.getLang?.() || DEFAULT_LANG;
     rec.interimResults = true;
     rec.maxAlternatives = 3;
     rec.continuous = true;
@@ -54,10 +53,10 @@ export function setupMic(button, cb) {
       failed = true;
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
         cb.say(MIC_MSG.blocked, 'err');
-        cb.openTyped(true);
+        cb.focusTyped?.();
       } else if (e.error === 'network') {
         cb.say(MIC_MSG.network, 'err');
-        cb.openTyped(true);
+        cb.focusTyped?.();
       } else if (e.error !== 'aborted') {
         cb.say(MIC_MSG.noHear, 'err');
       }

@@ -8,6 +8,7 @@ services:
       - FIREBASE_AUTH_DOMAIN=${FIREBASE_AUTH_DOMAIN:-}
       - FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID:-}
       - ALLOWED_EMAILS=${ALLOWED_EMAILS:-}
+      - WAITER_EMAILS=${WAITER_EMAILS:-}
     volumes:
       - otter-data:/app/data
     healthcheck:

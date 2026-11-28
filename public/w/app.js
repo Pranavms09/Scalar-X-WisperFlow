@@ -1,5 +1,5 @@
 // Waiter app entry. Registers the service worker, then loads the app.
-// The app needs /js/app.js and the API, which are never cached; if they cannot load,
+// The app needs the API (never cached) and, with sign-in on, the Firebase SDK; if they cannot load,
 // say so plainly instead of leaving a screen that looks alive but does nothing.
 
 if ('serviceWorker' in navigator) {
@@ -14,7 +14,7 @@ function showOffline() {
   const mic = document.getElementById('mic');
   mic.disabled = true;
   mic.dataset.state = 'off';
-  document.getElementById('mic-word').textContent = 'Voice off';
+  document.getElementById('mic-caption').textContent = 'Voice off';
   document.getElementById('tables').replaceChildren();
   document.getElementById('offline').hidden = false;
 }

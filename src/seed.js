@@ -1,5 +1,5 @@
 // Demo restaurant data. Single source of truth for the D1 seed and the parser tests.
-export const RESTAURANT = { id: 1, name: 'Demo Dhaba', tables: 12 };
+export const RESTAURANT = { id: 1, name: 'Sardarji Da Dhaba', tables: 12 };
 
 // [id, name, category, veg, rupees, hindi name, extra aliases]
 const ROWS = [
@@ -55,6 +55,44 @@ export function seedStatements(db) {
     for (const a of m.aliases) {
       stmts.push(db.prepare('INSERT OR IGNORE INTO menu_aliases (menu_item_id, alias) VALUES (?, ?)').bind(m.id, a));
     }
+  }
+  return stmts;
+}
+
+// Sample service so every screen has something to show on a fresh database.
+// [table, status, minutes ago, lines: [menu id, qty, modifiers, 'cancelled' | 'changed']]
+const DEMO_ORDERS = [
+  [2, 'served', 38, [[7, 2, []], [24, 2, []]]],
+  [3, 'preparing', 4, [[4, 1, []], [15, 3, []], [20, 1, []]]],
+  [4, 'served', 52, [[14, 2, []], [2, 1, []], [18, 4, []], [4, 1, []], [25, 2, []], [24, 1, [], 'cancelled']]],
+  [6, 'sent', 2, [[2, 1, []], [15, 2, [], 'changed']]],
+  [7, 'preparing', 9, [[18, 2, []], [1, 1, ['LESS_SPICY']]]],
+  [9, 'ready', 14, [[13, 1, []], [9, 1, []], [17, 2, []]]],
+  [11, 'ready', 8, [[14, 1, []], [25, 2, []]]],
+  [12, 'preparing', 23, [[13, 2, []], [25, 1, ['LESS_SUGAR']], [24, 1, [], 'cancelled']]],
+];
+
+// shortcut: demo orders seed only an empty orders table; drop this for a real restaurant.
+// Each order is guarded by its seed event, so a second run (concurrent first requests) adds nothing.
+export function demoOrderStatements(db) {
+  const price = new Map(MENU.map((m) => [m.id, m.pricePaise]));
+  const ts = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?)";
+  const stmts = [];
+  for (const [table, status, ago, lines] of DEMO_ORDERS) {
+    const key = `demo-seed-${table}`;
+    const when = `-${ago} minutes`;
+    const readyAt = status === 'ready' || status === 'served' ? `-${Math.max(ago - 6, 1)} minutes` : null;
+    stmts.push(db.prepare(`INSERT OR IGNORE INTO orders (restaurant_id, table_id, client_order_id, status, source, created_by, sent_at, updated_at, ready_at)
+      VALUES (?, ?, ?, ?, 'demo', 'demo', ${ts}, ${ts}, CASE WHEN ? IS NULL THEN NULL ELSE ${ts} END)`)
+      .bind(RESTAURANT.id, table, key, status, when, when, readyAt, readyAt));
+    for (const [menuId, qty, mods, flag] of lines) {
+      stmts.push(db.prepare(`INSERT INTO order_items (order_id, menu_item_id, quantity, modifiers, price_paise, status, changed_at)
+        SELECT id, ?, ?, ?, ?, ?, CASE WHEN ? THEN ${ts} END FROM orders
+        WHERE client_order_id = ? AND NOT EXISTS (SELECT 1 FROM order_events WHERE client_change_id = ?)`)
+        .bind(menuId, qty, JSON.stringify(mods), price.get(menuId), flag === 'cancelled' ? 'cancelled' : 'active', flag === 'changed' ? 1 : 0, '-1 minutes', key, key));
+    }
+    stmts.push(db.prepare(`INSERT OR IGNORE INTO order_events (order_id, client_change_id, type, payload, actor)
+      SELECT id, ?, 'created', '{"seed":true}', 'demo' FROM orders WHERE client_order_id = ?`).bind(key, key));
   }
   return stmts;
 }

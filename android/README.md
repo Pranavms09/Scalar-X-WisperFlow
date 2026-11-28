@@ -4,13 +4,22 @@ An installable APK for the waiter app. It is a Trusted Web Activity (TWA): a thi
 
 Package `app.otter.waiter`, Android 7.0 (API 24) or newer. Generated with Bubblewrap 1.28.0 from `twa-manifest.json`.
 
+## Backend domain (configure before building)
+
+The APK has no backend URL of its own. It opens `https://<domain>/w/`, and the waiter app then talks to the Otter Worker on that same domain (`public/w/config.js`, `API_BASE = ''`). So the one production setting is the domain passed to the build.
+
+- **Not configured yet.** `twa-manifest.json` holds the placeholder `set-your-otter-domain.invalid` (the `.invalid` name can never resolve), so an unconfigured build cannot reach any server.
+- **Production:** the domain of the restaurant's own Otter Worker, the same one Kitchen and Billing use. It needs `public/.well-known/assetlinks.json` deployed there, that domain in Firebase Authorized domains, and `WAITER_EMAILS` set on the Worker.
+- **Local development:** no APK needed. Run `npm run dev` and open `http://localhost:8787/w/` in Chrome (on a phone over USB: `adb reverse tcp:8787 tcp:8787`, then the same URL).
+- `set-host.mjs` refuses the placeholder, any `.invalid` name, and the retired test deployment.
+
 ## Build
 
-1. Deploy Otter (`npm run deploy`) and note the domain, for example `otter.your-name.workers.dev`.
-2. Run:
+1. Deploy Otter (`npm run deploy`) to the restaurant's Cloudflare account and note its domain.
+2. Run, with that domain:
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File android\build-apk.ps1 -Domain otter.your-name.workers.dev
+   powershell -ExecutionPolicy Bypass -File android\build-apk.ps1 -Domain <your-otter-domain>
    ```
 
 3. The signed APK is `android/otter-waiter.apk` (git-ignored). Send it to the phone and install it (allow "install unknown apps" for the app you open it with).

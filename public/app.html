@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Otter · Choose your role</title>
+  <link rel="preload" href="/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/index.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <a class="brand" href="/">Otter</a>
+    <span class="title">Your role</span>
+    <span class="spacer"></span>
+    <span id="who" class="who"></span>
+  </header>
+  <!-- Hidden until index.js decides: a saved role redirects straight to its screen. -->
+  <main id="picker" hidden>
+    <p class="eyebrow rule"><span class="dot" aria-hidden="true"></span><span id="service">Tonight's service</span></p>
+    <h1 class="hub-title">What's your <em>role tonight?</em></h1>
+    <p class="lede" id="lede">Pick once. Next time Otter opens straight to your screen.</p>
+
+    <form class="role-form" id="role-form">
+      <fieldset class="roles">
+        <legend class="sr-only">Your role</legend>
+        <label class="role-card">
+          <input type="radio" name="role" value="waiter" required>
+          <span class="role-body">
+            <span class="eyebrow">Station 01</span>
+            <span class="role-name">Waiter</span>
+            <span class="role-text">Take orders by voice at the table. Hold, speak, confirm once.</span>
+            <span class="tag">Phone, portrait</span>
+          </span>
+        </label>
+        <label class="role-card">
+          <input type="radio" name="role" value="kitchen">
+          <span class="role-body">
+            <span class="eyebrow">Station 02</span>
+            <span class="role-name">Kitchen</span>
+            <span class="role-text">See live tickets in Hindi or English. Start, Ready, Served.</span>
+            <span class="tag">Tablet or TV</span>
+          </span>
+        </label>
+        <label class="role-card">
+          <input type="radio" name="role" value="billing">
+          <span class="role-body">
+            <span class="eyebrow">Station 03</span>
+            <span class="role-name">Billing</span>
+            <span class="role-text">Running bill per table. Print it and mark it paid.</span>
+            <span class="tag">Counter laptop</span>
+          </span>
+        </label>
+      </fieldset>
+      <div class="role-actions">
+        <label class="check"><input type="checkbox" id="remember" checked> Remember my role on this device</label>
+        <button class="btn primary" type="submit">Start my shift →</button>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

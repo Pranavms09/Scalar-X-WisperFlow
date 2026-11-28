@@ -27,21 +27,20 @@ If a key leaks: revoke it at the provider first, create a new one, check usage, 
 ## 2. Authentication and authorization
 
 - Firebase project `otter-7bb08` (`.firebaserc`, providers in `firebase.json`): Google and email/password sign-in in the browser; the Firebase JS SDK loads from `www.gstatic.com` only when auth is configured.
-- Sign-in is for the waiter app only (`/w/`, the APK, `waiter.html`). The waiter actions (`/api/parse`, `/api/orders/confirm`, `/api/orders/:id/changes`) and `/api/me` call `verifyWaiter` (`src/auth.js`): RS256 signature against Google's published keys (`jose` remote JWKS, cached per isolate), `iss = https://securetoken.google.com/<projectId>`, `aud = <projectId>`, expiry checked. Failure → 401. Email/password tokens without a verified email → 403 (anyone could register someone else's address); the gate sends a verification email and signs the user out until verified.
-- `ALLOWED_EMAILS` is the waiter list: the token must carry a verified email in it, else 403. Empty on a public host = nobody; empty locally = any account.
-- Fails closed: on any non-local host waiter actions need sign-in; without Firebase config they return 503. `localhost` keeps open demo mode (hackathon rule 3). `REQUIRE_AUTH=true|false` overrides.
-- Kitchen and billing screens, reads and the WebSocket are open by choice: anyone with the link can mark orders ready or paid. Accepted for now; add sign-in there before real money flows.
-- Google sign-in runs on our own domain: the Worker forwards `/__/auth/*` to `<project>.firebaseapp.com` and `FIREBASE_AUTH_DOMAIN` is the app host, so it works when third-party storage is blocked and inside the APK (redirect, not popup). Forgot password sends a Firebase reset email.
-- Waiter writes record the email in `order_events.actor`; kitchen and billing writes record `staff`.
-- Firebase console: authorized domains = the `workers.dev` URL and `localhost`; enable only Google and email/password; add `https://<host>/__/auth/handler` to the OAuth client's redirect URIs.
-- Not yet: roles and per-restaurant isolation.
+- Every `/api/*` route except `health` and `config` calls `verifyUser` (`src/auth.js`): RS256 signature against Google's published keys (`jose` remote JWKS, cached per isolate), `iss = https://securetoken.google.com/<projectId>`, `aud = <projectId>`, expiry checked. Failure → 401. Email/password tokens without a verified email → 403 (anyone could register someone else's address); the gate sends a verification email and signs the user out until verified.
+- `ALLOWED_EMAILS` set: the token must carry a verified email in the list, else 403 (this also blocks demo guests). Empty: any signed-in user, so set it once judging ends.
+- Demo login: "Try the demo" uses Firebase anonymous sign-in (provider enabled in the console). Guests get full staff access with no email; acceptable for the prototype's fake data only.
+- WebSocket: browsers cannot send headers, so the ID token goes in `?token=`. Tokens expire in one hour; Cloudflare request logs may record URLs. Upgrade path: send the token as the first socket message.
+- No Firebase config = open demo mode (anyone with the URL can write). Never deploy publicly without Firebase config.
+- Every write records the actor email in `order_events.actor`.
+- Firebase console: restrict authorized domains to the `workers.dev` URL, custom domain and `localhost`; enable only Google and email/password.
+- Not yet: enforced roles and per-restaurant isolation; any allowed user can do every action. The role picker is a device preference, not access control.
 
 ## 3. Threats and mitigations
 
 | Threat | Mitigation |
 |---|---|
-| Strangers taking orders | Waiter sign-in + `ALLOWED_EMAILS`, fail closed on public hosts |
-| Strangers on kitchen or billing | Not mitigated (open by choice) |
+| Strangers using the hosted app | Firebase auth + `ALLOWED_EMAILS` |
 | Forged or expired tokens | Signature, issuer, audience, expiry checks |
 | XSS through transcripts or dish names | DOM built with `textContent` only (`el()` helper), never `innerHTML`; CSP without inline script or style |
 | SQL injection | D1 prepared statements with `bind()` only; the only interpolated SQL is fixed fragments and `?` placeholder lists |

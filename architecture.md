@@ -5,7 +5,7 @@ One Cloudflare Worker serves everything: static pages, REST API, and the WebSock
 ```mermaid
 flowchart LR
   subgraph Browser
-    W[w/ waiter app + Web Speech API]
+    W[waiter.js + Web Speech API]
     K[kitchen.js]
     B[billing.js]
     F[Firebase Auth SDK]
@@ -36,15 +36,14 @@ flowchart LR
 
 | Component | Responsibility | Files |
 |---|---|---|
-| Static frontend | Role chooser, kitchen, billing pages; CSP headers | `public/` |
-| Waiter app | Mobile PWA at `/w/`, opened from the role chooser; old `waiter.html` kept but unlinked | `public/w/` |
+| Static frontend | Landing (`/`, no JS), role chooser (`/app.html`), waiter, kitchen, billing; CSP headers | `public/` |
 | Shared client | DOM builder (`textContent` only), Firebase sign-in gate, `api()`, `live()` socket with backoff, tones | `public/js/app.js` |
 | Routes | Validation entry, auth middleware, first-request seed, broadcast after writes | `src/index.js` |
 | Auth | Firebase config exposure, ID-token verification, verified-email rule for password accounts, email allowlist | `src/auth.js` |
 | Parser | Transcript to `ParseResult` using menu + open order; pure | `src/parser/*` |
 | Order service | Menu load, tables, create/append, changes, status, pay; idempotency and events | `src/orders.js` |
 | Hub | Holds hibernating WebSockets; `POST` broadcasts to all | `src/hub.js` |
-| Seed | Demo Dhaba data for D1 and tests | `src/seed.js` |
+| Seed | Sardarji Da Dhaba data, demo orders, tests | `src/seed.js` |
 | Schema | D1 tables and indexes | `migrations/0001_init.sql` |
 
 ## Boundaries

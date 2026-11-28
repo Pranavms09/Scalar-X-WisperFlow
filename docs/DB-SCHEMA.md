@@ -14,7 +14,7 @@ Engine: Cloudflare D1 (SQLite). DDL: `migrations/0001_init.sql` (source of truth
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `restaurants` | `id`, `name`, `waiter_lang`, `kitchen_lang` | One row (`id = 1`, Demo Dhaba) in the prototype |
+| `restaurants` | `id`, `name`, `waiter_lang`, `kitchen_lang` | One row (`id = 1`, Sardarji Da Dhaba) in the prototype |
 | `dining_tables` | `id`, `restaurant_id`, `number` | Unique `(restaurant_id, number)`; tables 1 to 12 |
 | `menu_items` | `id`, `name`, `category`, `price_paise`, `is_veg`, `is_available` | 25 dishes |
 | `menu_translations` | `(menu_item_id, lang)`, `name` | Hindi names seeded |
@@ -48,9 +48,11 @@ Allowed modifiers (validated in code): `LESS_SPICY, EXTRA_SPICY, NO_ONION, NO_GA
 
 Event types: `created`, `items_added`, `changed`, `status`, `paid`.
 
-## 4. Seed (Demo Dhaba)
+## 4. Seed (Sardarji Da Dhaba)
 
 25 dishes with ids, prices and aliases in `src/seed.js`: paneer (1 to 3), dal (4 to 6), mains (7 to 9), non-veg (10 to 12), biryani (13, 14), breads (15 to 19), rice (20, 21), soups (22, 23), drinks (24, 25). Bare words `paneer, dal, chicken, biryani, naan, rice, soup, tikka masala` map to several dishes and trigger a choice. Bare `roti` maps only to Tandoori Roti; "butter roti" is a longer alias for Butter Roti. Prices are demo numbers.
+
+Demo service: when `orders` is empty, `demoOrderStatements` adds 8 orders (tables 2, 3, 4, 6, 7, 9, 11, 12) in every status, with a CHANGED and a cancelled line. Each order's items are guarded by its `demo-seed-<table>` event, so reruns add nothing.
 
 ## 5. Useful queries
 

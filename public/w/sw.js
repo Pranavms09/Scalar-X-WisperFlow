@@ -1,7 +1,7 @@
 // Service worker for the waiter app. Caches only the static /w/ shell so the
 // app opens on a flaky connection. Never touches /api/* or anything outside /w/.
 
-const CACHE = 'otter-w-v2';
+const CACHE = 'otter-w-v5';
 const SHELL = [
   '/w/',
   '/w/app.css',
@@ -10,6 +10,10 @@ const SHELL = [
   '/w/mic.js',
   '/w/review.js',
   '/w/alerts.js',
+  '/w/lib.js',
+  '/w/net.js',
+  '/w/auth.js',
+  '/w/config.js',
   '/w/manifest.webmanifest',
   '/w/icons/icon-192.png',
   '/w/icons/icon-512.png',

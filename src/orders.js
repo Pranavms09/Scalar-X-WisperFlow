@@ -49,12 +49,14 @@ export async function loadMenu(db) {
 
 export async function listTables(db) {
   const { results } = await db
-    .prepare(`SELECT t.number, o.id AS order_id, o.status FROM dining_tables t
+    .prepare(`SELECT t.number, o.id AS order_id, o.status,
+      (SELECT COALESCE(SUM(i.quantity * i.price_paise), 0) FROM order_items i WHERE i.order_id = o.id AND i.status = 'active') AS total_paise
+      FROM dining_tables t
       LEFT JOIN orders o ON o.table_id = t.id AND o.${OPEN}
       WHERE t.restaurant_id = ? ORDER BY t.number`)
     .bind(RESTAURANT_ID)
     .all();
-  return results.map((r) => ({ number: r.number, orderId: r.order_id, status: r.status ?? 'free' }));
+  return results.map((r) => ({ number: r.number, orderId: r.order_id, status: r.status ?? 'free', totalPaise: r.order_id ? r.total_paise : 0 }));
 }
 
 async function fetchOrders(db, where, params) {

@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Otter · Waiter</title>
+  <link rel="preload" href="/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/app.css">
   <script type="module" src="/js/waiter.js"></script>
 </head>
@@ -14,26 +15,44 @@
     <span class="spacer"></span>
     <span id="who" class="who"></span>
     <span id="conn" class="badge">offline</span>
+    <a class="btn small" href="/app.html?switch=1">Switch role</a>
   </header>
-  <main>
-    <section aria-label="Tables"><div class="tables" id="tables"></div></section>
-    <section class="card order-panel" aria-label="Order">
-      <h2 id="panel-title">Pick a table or say "table five"</h2>
-      <div id="open-order" class="muted"></div>
-      <div class="mic-row">
-        <button class="mic" id="mic" aria-label="Hold and speak"></button>
-        <form class="typed" id="typed">
-          <input id="typed-input" aria-label="Type the order" placeholder="or type: table five ek paneer tikka masala" maxlength="500" autocomplete="off">
-          <button class="btn" type="submit">Go</button>
-        </form>
+  <main class="waiter-grid">
+    <section aria-labelledby="floor-title">
+      <p class="eyebrow rule" id="floor-title"><span class="dot" aria-hidden="true"></span>Floor · 12 tables</p>
+      <div class="filters" id="filters" role="group" aria-label="Show tables"></div>
+      <div class="tables" id="tables"></div>
+    </section>
+    <section class="card order-panel" aria-labelledby="panel-title">
+      <div>
+        <p class="eyebrow" id="panel-eyebrow">No table selected</p>
+        <h2 id="panel-title">Pick a table or say <em>"table five".</em></h2>
       </div>
-      <div class="mic-row">
-        <select id="lang" aria-label="Speech language">
-          <option value="hi-IN">Hindi / Hinglish</option>
-          <option value="en-IN">English (India)</option>
-          <option value="mr-IN">Marathi</option>
-        </select>
-        <select id="demo" aria-label="Demo sentences"><option value="">Demo: try a sample sentence</option></select>
+      <div id="open-order"></div>
+      <div class="mic-block">
+        <button class="mic" id="mic" aria-label="Hold and speak" aria-describedby="mic-hint"></button>
+        <p class="mic-copy"><strong id="mic-caption">Hold and speak</strong><span id="mic-hint">Hold Space or Enter on the button. Hindi, English or both.</span></p>
+      </div>
+      <form class="typed" id="typed">
+        <div class="field">
+          <label for="typed-input">Or type the order</label>
+          <input id="typed-input" placeholder="table five ek paneer tikka masala" maxlength="500" autocomplete="off">
+        </div>
+        <button class="btn" type="submit">Go</button>
+      </form>
+      <div class="selects">
+        <div class="field">
+          <label for="lang">Speech language</label>
+          <select id="lang">
+            <option value="hi-IN">Hindi / Hinglish</option>
+            <option value="en-IN">English (India)</option>
+            <option value="mr-IN">Marathi</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="demo">No microphone?</label>
+          <select id="demo"><option value="">Try a sample sentence</option></select>
+        </div>
       </div>
       <p class="heard" id="heard" aria-live="polite"></p>
       <div id="review" aria-live="polite"></div>

@@ -101,7 +101,7 @@ export function setupReadyBanner(banner, textNode, okButton) {
   };
 }
 
-// /js/app.js writes "online" or "offline" into the badge; mirror it as a full-width line.
+// net.js writes "online" or "offline" into the badge; mirror it as a full-width line.
 // A short grace period hides the normal "offline" before the first connect.
 export function watchConnection(badge, strip) {
   let timer;

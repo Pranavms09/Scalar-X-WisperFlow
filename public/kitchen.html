@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Otter · Kitchen</title>
+  <link rel="preload" href="/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/app.css">
   <script type="module" src="/js/kitchen.js"></script>
 </head>
@@ -12,11 +13,24 @@
     <a class="brand" href="/">Otter</a>
     <span class="title">Kitchen</span>
     <span class="spacer"></span>
-    <button class="btn small" id="lang-toggle">हिन्दी</button>
-    <button class="btn small" id="sound">Sound off</button>
+    <div class="segmented" role="group" aria-label="Dish language">
+      <button class="btn small" id="lang-hi" lang="hi">हिन्दी</button>
+      <button class="btn small" id="lang-en">English</button>
+    </div>
+    <button class="btn small" id="sound" aria-pressed="false">Sound off</button>
     <span id="who" class="who"></span>
     <span id="conn" class="badge">offline</span>
+    <span class="clock" id="clock"></span>
+    <a class="btn small" href="/app.html?switch=1">Switch role</a>
   </header>
-  <div class="board" id="board" aria-live="polite"></div>
+  <main>
+    <p class="board-summary" id="summary" aria-live="polite"></p>
+    <div class="columns">
+      <section class="column" aria-labelledby="col-new"><h2 id="col-new">New</h2><div class="column-list" id="list-sent"></div></section>
+      <section class="column" aria-labelledby="col-cooking"><h2 id="col-cooking">Cooking</h2><div class="column-list" id="list-preparing"></div></section>
+      <section class="column" aria-labelledby="col-ready"><h2 id="col-ready">Ready</h2><div class="column-list" id="list-ready"></div></section>
+    </div>
+    <p class="foot-note">Tickets move left to right. Lines changed after sending are marked CHANGED until you tap Start or Ready.</p>
+  </main>
 </body>
 </html>

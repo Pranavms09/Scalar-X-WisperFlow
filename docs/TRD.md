@@ -27,10 +27,9 @@ src/index.js          Hono routes, auth middleware, first-request seed, broadcas
 src/auth.js           Firebase config + ID-token verification, email allowlist
 src/hub.js            OrderHub Durable Object
 src/orders.js         Order service on D1 (validation, idempotency, events)
-src/seed.js           Demo Dhaba: 12 tables, 25 dishes, aliases, Hindi names
+src/seed.js           Sardarji Da Dhaba: 12 tables, 25 dishes, aliases, Hindi names
 src/parser/           lexicon.js, matcher.js (Levenshtein), index.js (parse)
-public/               index, waiter, kitchen, billing pages; css/app.css; js/*.js; _headers
-public/w/             waiter app (PWA): app.js entry, main, mic, review, alerts, sw.js, manifest
+public/               landing (index), app (role chooser), waiter, kitchen, billing; css/; js/*.js; img/; fonts/; _headers
 tests/parser.test.js  12 fixtures; tests/smoke.mjs end-to-end against a running server
 Dockerfile, docker-compose.yml, .env.example
 ```
@@ -39,9 +38,8 @@ Dockerfile, docker-compose.yml, .env.example
 
 | Variable | Meaning |
 |---|---|
-| `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID` | Firebase web config (public values). All three set = waiter sign-in on. In production `FIREBASE_AUTH_DOMAIN` is the app host (the Worker forwards `/__/auth/*`) |
-| `ALLOWED_EMAILS` | Waiter list (verified emails). Empty = nobody on public hosts, anyone locally |
-| `REQUIRE_AUTH` | `true` / `false` overrides the default: required on non-local hosts |
+| `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID` | Firebase web config (public values). All three set = auth on |
+| `ALLOWED_EMAILS` | Comma list of verified emails allowed. Empty = any signed-in account |
 
 Values empty or starting with `your-` count as not set (`src/auth.js`). Local: `.env` (read by `wrangler dev` and Compose). Production: `wrangler secret put <NAME>`. Never commit `.env`.
 
@@ -53,13 +51,12 @@ Values empty or starting with `your-` count as not set (`src/auth.js`). Local: `
 
 ## 5. REST API
 
-JSON bodies, errors `{ "error": "message" }`, money in paise. Only the waiter actions (`parse`, `confirm`, `changes`) and `me` need `Authorization: Bearer <Firebase ID token>` when waiter sign-in is on; kitchen, billing and reads are open. Body limit 100 KB.
+JSON bodies, errors `{ "error": "message" }`, money in paise. All `/api/*` except `health` and `config` need `Authorization: Bearer <Firebase ID token>` when auth is on. Body limit 100 KB.
 
 | Method and path | Purpose |
 |---|---|
 | `GET /api/health` | `{ ok, version }` |
-| `GET /api/config` | `{ auth: { enabled, required, apiKey, authDomain, projectId }, restaurant }` |
-| `GET /api/me` | Waiter check: `{ email }`, or 401 / 403 / 503 |
+| `GET /api/config` | `{ auth: { enabled, apiKey, authDomain, projectId }, restaurant }` |
 | `GET /api/menu` | Items with `names.hi`, aliases, price, availability |
 | `GET /api/tables` | `[{ number, orderId, status }]`, status `free` when no open order |
 | `POST /api/parse` | `{ transcript, alternatives?, tableNumber? }` → `ParseResult` + `openOrderId` |

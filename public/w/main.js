@@ -1,9 +1,11 @@
 // Waiter app main module: pick a table, speak or type, review once, send.
 // Loaded by app.js; see there for the service worker and the offline fallback.
-// Sign-in, API calls and the live socket reuse /js/app.js so auth behaves the same on every page.
-import { boot, api, live, el, rupees } from '/js/app.js';
+// Self-contained: sign-in, API and socket live in /w/ (auth.js, net.js); no website code is imported.
+import { el, rupees, STATUS_LABEL } from '/w/lib.js';
+import { api, live } from '/w/net.js';
+import { signIn } from '/w/auth.js';
 import { setupMic, MIC_MSG } from '/w/mic.js';
-import { reviewCard, orderPanel, draftTotal } from '/w/review.js';
+import { reviewCard, sentLines, draftTotal } from '/w/review.js';
 import { setupSound, setupReadyBanner, watchConnection } from '/w/alerts.js';
 
 // Same sentences as the parser tests, so the flow works with no microphone.
@@ -25,17 +27,26 @@ const DEMO = [
   'dobara',
 ];
 
-// Server status to the word the waiter sees, and the tint that goes with it.
-const WORD = { free: 'free', sent: 'sent', preparing: 'cooking', ready: 'ready', served: 'served' };
-const TONE = { free: 'free', sent: 'info', preparing: 'warn', ready: 'ok', served: 'free' };
+const FILTERS = [
+  ['all', 'All'],
+  ['free', 'Free'],
+  ['sent', 'Sent'],
+  ['preparing', 'Cooking'],
+  ['ready', 'Ready'],
+  ['served', 'Served'],
+];
 
 // Intents that edit an open order go to /changes with this op; the rest go to /confirm.
 const CHANGE_OP = { remove: 'remove', set_qty: 'set_qty', modifier: 'set_modifiers' };
 
-const MIC_WORD = { idle: 'Hold to speak', listening: 'Listening…', processing: 'Working…', off: 'Voice off' };
+const MIC_WORD = {
+  idle: 'Hold and speak',
+  listening: 'Listening…',
+  processing: 'Working…',
+  off: 'Voice off',
+};
 
 const MSG = {
-  start: 'Tap a table, then hold the mic and speak.',
   processing: 'Got it. Matching the menu…',
   notMenu: 'Not on the menu. Try again or type it.',
   offline: "Can't reach the server. Check the connection and try again.",
@@ -53,21 +64,21 @@ const TOAST_MS = 2600;
 const byId = (id) => document.getElementById(id);
 const ui = {
   main: byId('main'),
-  review: byId('review'),
-  tablesView: byId('tables-view'),
-  tablesTitle: byId('tables-title'),
+  floorCount: byId('floor-count'),
+  filters: byId('filters'),
   tables: byId('tables'),
-  order: byId('order'),
-  current: byId('current'),
+  orderPanel: document.querySelector('.order-panel'),
+  panelEyebrow: byId('panel-eyebrow'),
+  panelTitle: byId('panel-title'),
+  openOrder: byId('open-order'),
+  review: byId('review'),
   status: byId('status'),
   heard: byId('heard'),
   mic: byId('mic'),
-  micWord: byId('mic-word'),
-  send: byId('send'),
-  discard: byId('discard'),
+  micCaption: byId('mic-caption'),
   typed: byId('typed'),
   typedInput: byId('typed-input'),
-  typeToggle: byId('type-toggle'),
+  lang: byId('lang'),
   demo: byId('demo'),
   toast: byId('toast'),
 };
@@ -78,6 +89,7 @@ const state = {
   table: null,
   open: null,
   draft: null,
+  filter: 'all',
   busy: false,
 };
 
@@ -86,7 +98,7 @@ const newId = () => crypto.randomUUID?.()
 
 // ---- messages ----
 
-function say(text, tone = '') {
+function say(text = '', tone = '') {
   ui.status.textContent = text;
   ui.status.dataset.tone = tone;
 }
@@ -97,22 +109,28 @@ function heard(text) {
 
 function setMic(mode) {
   ui.mic.dataset.state = mode;
-  ui.micWord.textContent = MIC_WORD[mode];
-  ui.mic.setAttribute('aria-label', mode === 'idle' ? 'Hold to speak' : MIC_WORD[mode]);
+  ui.micCaption.textContent = MIC_WORD[mode];
+  ui.mic.setAttribute('aria-label', mode === 'idle' ? 'Hold and speak' : MIC_WORD[mode]);
 }
 
 let toastTimer;
-function toast(text) {
+function toast(text, isError = false) {
   clearTimeout(toastTimer);
   ui.toast.textContent = text;
+  ui.toast.className = isError ? 'toast err' : 'toast';
   ui.toast.hidden = false;
   toastTimer = setTimeout(() => (ui.toast.hidden = true), TOAST_MS);
 }
 
+const showPanel = () => {
+  if (matchMedia('(max-width: 899px)').matches) {
+    ui.orderPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+};
+
 // ---- tables and open order ----
 
 const tableInfo = (n) => state.tables.find((t) => t.number === n);
-const tableWord = (n) => WORD[tableInfo(n)?.status] ?? 'free';
 
 async function refreshTables() {
   state.tables = await api('/api/tables');
@@ -130,23 +148,25 @@ async function selectTable(n) {
 
 async function tapTable(n) {
   await selectTable(n);
-  if (!state.draft) say(`Table ${n}. Hold the mic and speak the order.`);
-  else hint();
+  if (state.draft) hint();
+  else say('');
   render();
+  showPanel();
 }
 
 function tableButton(t) {
-  const word = WORD[t.status] ?? t.status;
+  const statusLabel = STATUS_LABEL[t.status] ?? t.status;
   return el('button', {
     type: 'button',
-    class: 'table',
-    'data-tone': TONE[t.status] ?? 'free',
+    class: 'table-btn',
     'aria-pressed': String(t.number === state.table),
-    'aria-label': `Table ${t.number}, ${word}`,
+    'aria-label': `Table ${t.number}, ${statusLabel}${t.orderId ? `, ${rupees(t.totalPaise)}` : ''}`,
     onclick: () => tapTable(t.number),
   },
-  el('span', { class: 'table-num', 'aria-hidden': 'true' }, String(t.number)),
-  el('span', { class: 'table-word', 'aria-hidden': 'true' }, word));
+  el('b', {}, `T${t.number}`),
+  el('span', { class: `st st-${t.status}` }, statusLabel),
+  t.status === 'ready' && el('span', { class: 'pickup' }, el('span', { class: 'dot' }), 'pick up'),
+  t.orderId && el('span', { class: 'mono' }, rupees(t.totalPaise)));
 }
 
 // ---- the draft ----
@@ -192,7 +212,6 @@ function blockReason() {
   return null;
 }
 
-// The total also goes in the status line, so it is visible even when the card scrolls.
 function hint() {
   const reason = blockReason();
   if (reason) {
@@ -204,7 +223,6 @@ function hint() {
   say(money + MSG.confirmHint);
 }
 
-// Called after the waiter edits the draft by hand.
 function afterEdit() {
   if (state.draft && !hasContent(state.draft)) {
     state.draft = null;
@@ -269,6 +287,7 @@ async function send() {
   } catch (err) {
     // The draft and its id stay, so tapping Send again is safe.
     const reason = err.message === 'Failed to fetch' ? 'no connection' : err.message;
+    toast(`Not sent: ${reason}`, true);
     say(`Not sent: ${reason}. Tap Send to try again.`, 'err');
   } finally {
     state.busy = false;
@@ -288,7 +307,6 @@ async function absorb(r, source) {
 
   if (!busyDraft) {
     state.draft = newDraft(r, source);
-    ui.main.scrollTop = 0;
     return null;
   }
   // Only plain additions join an open draft; a change on top of a new order would be ambiguous.
@@ -330,76 +348,76 @@ async function handleTranscript(text, alternatives = [], source = 'voice') {
   }
   then?.();
   render();
+  if (state.draft && matchMedia('(max-width: 899px)').matches) {
+    ui.review.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
 }
 
 // ---- render ----
 
 function renderTables() {
+  ui.floorCount.textContent = `Floor · ${state.tables.length} tables`;
+  const count = (f) => (f === 'all' ? state.tables.length : state.tables.filter((t) => t.status === f).length);
+  ui.filters.replaceChildren(
+    ...FILTERS.map(([f, label]) =>
+      el('button', {
+        type: 'button',
+        class: 'btn small',
+        'aria-pressed': String(state.filter === f),
+        onclick: () => {
+          state.filter = f;
+          renderTables();
+        },
+      }, `${label} ${count(f)}`)),
+  );
   if (!state.tables.length) {
     ui.tables.replaceChildren(el('p', { class: 'hint' }, 'No tables yet.'));
     return;
   }
-  ui.tables.replaceChildren(...state.tables.map(tableButton));
+  const shown = state.tables.filter((t) => state.filter === 'all' || t.status === state.filter);
+  ui.tables.replaceChildren(
+    ...state.tables.filter((t) => shown.includes(t) || t.number === state.table).map(tableButton),
+  );
 }
 
-function renderCurrent() {
-  if (!state.table) {
-    ui.current.replaceChildren('No table selected');
-    return;
-  }
-  ui.current.replaceChildren(el('strong', {}, `Table ${state.table}`), ` · ${tableWord(state.table)}`);
-}
+function renderPanel() {
+  const active = state.open?.lines.filter((l) => l.status === 'active') ?? [];
+  ui.panelEyebrow.textContent = state.table
+    ? `Table ${state.table} · ${active.length ? 'open order' : 'no order yet'}`
+    : 'No table selected';
+  ui.panelTitle.replaceChildren(
+    ...(state.table
+      ? ['Speak the ', el('em', {}, active.length ? 'next round.' : 'first order.')]
+      : ['Pick a table or say ', el('em', {}, '"table five".')]),
+  );
+  ui.openOrder.replaceChildren(sentLines(state.open));
 
-function renderMain() {
   const d = state.draft;
   ui.review.hidden = !d;
   if (d) {
-    ui.review.replaceChildren(reviewCard(d, { menu: state.menu, table: state.table, open: state.open, ...edits }));
+    ui.review.replaceChildren(reviewCard(d, {
+      menu: state.menu,
+      table: state.table,
+      open: state.open,
+      busy: state.busy,
+      blockReason: blockReason(),
+      ...edits,
+      send,
+      discard,
+    }));
   } else {
     ui.review.replaceChildren();
   }
-  // While reviewing, the grid only shows when a table still has to be picked.
-  const needTable = d && d.mode === 'confirm' && !state.table;
-  ui.tablesView.hidden = Boolean(d) && !needTable;
-  ui.tablesTitle.textContent = needTable ? 'Pick a table' : 'Tables';
-  ui.order.hidden = Boolean(d) || !state.table;
-  ui.order.replaceChildren(ui.order.hidden ? '' : orderPanel(state.table, tableWord(state.table), state.open));
-}
-
-function renderActions() {
-  const d = state.draft;
-  ui.send.hidden = !d;
-  ui.discard.hidden = !d;
-  ui.current.hidden = Boolean(d);
-  ui.send.disabled = Boolean(blockReason());
-  ui.discard.disabled = state.busy;
-  ui.send.textContent = state.busy ? 'Sending…' : 'Send';
 }
 
 function render() {
   renderTables();
-  renderCurrent();
-  renderMain();
-  renderActions();
+  renderPanel();
 }
 
 // ---- typed and demo fallbacks ----
 
-function openTyped(focus) {
-  ui.typed.hidden = false;
-  ui.typeToggle.setAttribute('aria-expanded', 'true');
-  ui.typeToggle.textContent = 'Hide typing';
-  if (focus) ui.typedInput.focus();
-}
-
-function closeTyped() {
-  ui.typed.hidden = true;
-  ui.typeToggle.setAttribute('aria-expanded', 'false');
-  ui.typeToggle.textContent = 'Type instead';
-}
-
 function setupControls() {
-  ui.typeToggle.addEventListener('click', () => (ui.typed.hidden ? openTyped(true) : closeTyped()));
   ui.typed.addEventListener('submit', (e) => {
     e.preventDefault();
     const text = ui.typedInput.value;
@@ -412,8 +430,6 @@ function setupControls() {
     ui.demo.value = '';
     if (text) handleTranscript(text, [], 'demo');
   });
-  ui.send.addEventListener('click', send);
-  ui.discard.addEventListener('click', discard);
 }
 
 // ---- start ----
@@ -423,31 +439,29 @@ setupControls();
 setupSound(byId('sound'));
 watchConnection(byId('conn'), byId('offline'));
 const readyAlert = setupReadyBanner(byId('banner'), byId('banner-text'), byId('banner-ok'));
-const voiceOn = setupMic(ui.mic, {
+setupMic(ui.mic, {
   setMic,
   say,
   heard,
-  openTyped,
+  focusTyped: () => ui.typedInput.focus(),
+  getLang: () => ui.lang.value,
   isBusy: () => state.busy,
   onText: (text, alts) => handleTranscript(text, alts, 'voice'),
 });
 render();
 
 try {
-  await boot({ signIn: true });
+  await signIn(ui.main, byId('who'));
   const [menu] = await Promise.all([api('/api/menu'), refreshTables()]);
   state.menu = new Map(menu.map((m) => [m.id, m]));
   render();
-  if (voiceOn) say(MSG.start);
   live(async (event) => {
     if (event.type !== 'snapshot' && !event.type?.startsWith('order.')) return;
     if (event.type === 'order.status' && event.data?.status === 'ready') readyAlert(event.data.tableNumber);
     await refreshTables();
     if (state.table && (event.type === 'snapshot' || event.data?.tableNumber === state.table)) await loadOpen();
-    // Re-render the grid and panel only, so an open review card keeps its focus.
     renderTables();
-    renderCurrent();
-    if (!state.draft) renderMain();
+    if (!state.draft) renderPanel();
   });
 } catch {
   say(MSG.offline, 'err');
