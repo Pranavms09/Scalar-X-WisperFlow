@@ -13,7 +13,7 @@ Working skeleton on Cloudflare stack with Firebase auth, ready for feature work 
 - 28 Nov: Gemini order check (`src/review.js`, `POST /api/review`, waiter records a clip with MediaRecorder alongside speech recognition). `npm test` 17/17 (5 new, Gemini mocked). Local: no key → `review:false` and "Gemini check: key not set"; 400 KB clip accepted on review, 413 on parse; smoke passes. Headless with mocked mismatch: Send disabled, "Use Gemini's items" applies and re-enables.
 - 28 Nov: real Gemini calls pass locally (~1.5 s, `gemini-flash-lite-latest`; full Flash took 12 to 146 s): text match, wrong dish/qty caught, off-menu "pizza" flagged, WebM clip heard and corrected (4 roti + 2 jeera rice). With audio, transcript is withheld (Lite copied it). `GEMINI_API_KEY` secret set; deployed (version e202766c, migration 0002 applied remote); live `review: true`, `/api/review` 401 without token.
 
-- 28 Nov: merged teammate waiter app `/w/`; fixed its socket to send the token as subprotocol (merge broke `?token=`). Flutter waiter app in `mobile/` (`flutter test` 7/7, arm64 APK builds); live deploy predates `/w/`, so redeploy needed.
+- 28 Nov: merged teammate waiter app `/w/`; fixed its socket to send the token as subprotocol (merge broke `?token=`). Flutter waiter app in `mobile/` (`flutter test` 7/7, arm64 APK builds); deployed 28 Nov (version 6bf2b0c3): `/w/` 200, assetlinks live.
 
 ## Not verified
 - Flutter APK on a real phone (sign-in, mic, live socket).
@@ -26,7 +26,7 @@ Working skeleton on Cloudflare stack with Firebase auth, ready for feature work 
 None in code. Firebase authorized domain must be added by hand in the console.
 
 ## Next actions
-0. `npm run deploy` (live has no `/w/`) and set `WAITER_EMAILS`.
+0. `npx wrangler secret put WAITER_EMAILS`: until set, live voice orders and Gemini checks return 503.
 1. Add `otter.pranavms4848.workers.dev` to Firebase authorized domains, then sign in on the live URL and place an order.
 2. Enable Firebase Anonymous provider so the live "Try the demo, no sign-up" button works (deployed; currently shows "Demo login is not enabled yet").
 3. After judging, set `ALLOWED_EMAILS` (`wrangler secret put ALLOWED_EMAILS`) to close open sign-up.
