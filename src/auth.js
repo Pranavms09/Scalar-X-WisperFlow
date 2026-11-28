@@ -43,5 +43,25 @@ export async function verifyUser(env, token) {
   if (allowed.length && !(email && payload.email_verified === true && allowed.includes(email))) {
     throw new HttpError(403, 'This account is not allowed');
   }
-  return { uid: payload.sub, email };
+  return { uid: payload.sub, email, emailVerified: payload.email_verified === true };
+}
+
+// Waiter list (WAITER_EMAILS, comma-separated). Checked only on the waiter routes.
+const EMAIL = /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/;
+
+// The list, or null when it is missing or any entry is not an email (fail closed).
+export function parseWaiterEmails(value) {
+  if (!isSet(value)) return null;
+  const list = value.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+  return list.length && list.every((e) => EMAIL.test(e)) ? list : null;
+}
+
+// Runs after verifyUser. Local demo mode (no Firebase config) keeps working without a list.
+export function checkWaiter(env, user) {
+  if (!authConfig(env).enabled) return;
+  const list = parseWaiterEmails(env.WAITER_EMAILS);
+  if (!list) throw new HttpError(503, 'Waiter list is not set up. Ask the manager');
+  if (!(user.email && user.emailVerified && list.includes(user.email))) {
+    throw new HttpError(403, 'This account is not on the waiter list. Ask the manager');
+  }
 }

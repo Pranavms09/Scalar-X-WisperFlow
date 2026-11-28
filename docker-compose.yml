@@ -10,6 +10,7 @@ services:
       - ALLOWED_EMAILS=${ALLOWED_EMAILS:-}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - GEMINI_MODEL=${GEMINI_MODEL:-}
+      - WAITER_EMAILS=${WAITER_EMAILS:-}
     volumes:
       - otter-data:/app/data
     healthcheck:

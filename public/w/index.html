@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F5F0E6">
+  <title>Otter · Waiter</title>
+  <link rel="manifest" href="/w/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/w/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/w/icons/icon-192.png">
+  <link rel="preload" href="/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/w/app.css">
+  <script type="module" src="/w/app.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <span class="brand">Otter</span>
+    <span class="title">Waiter</span>
+    <span class="spacer"></span>
+    <span id="who" class="who"></span>
+    <button id="sound" class="btn small sound" type="button" aria-pressed="false">Sound off</button>
+    <span id="conn" class="badge err">offline</span>
+  </header>
+
+  <div id="offline" class="offline" hidden>Offline. Reconnecting…</div>
+
+  <div id="banner" class="banner" role="alert" hidden>
+    <span id="banner-text"></span>
+    <button id="banner-ok" class="banner-ok" type="button">OK</button>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <main id="main" class="waiter-grid">
+    <section aria-labelledby="floor-title">
+      <p class="eyebrow rule" id="floor-title"><span class="dot" aria-hidden="true"></span><span id="floor-count">Floor · 12 tables</span></p>
+      <div class="filters" id="filters" role="group" aria-label="Show tables"></div>
+      <div class="tables" id="tables" role="group" aria-labelledby="floor-title">
+        <p class="hint">Loading tables…</p>
+      </div>
+    </section>
+
+    <section class="card order-panel" aria-labelledby="panel-title">
+      <div>
+        <p class="eyebrow" id="panel-eyebrow">No table selected</p>
+        <h2 id="panel-title">Pick a table or say <em>"table five".</em></h2>
+      </div>
+      <div id="open-order"></div>
+      <div class="mic-block">
+        <button class="mic" id="mic" type="button" data-state="idle" aria-label="Hold and speak" aria-describedby="mic-hint">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <p class="mic-copy">
+          <strong id="mic-caption">Hold and speak</strong>
+          <span id="mic-hint">Hold Space or Enter on the button. Hindi, English or both.</span>
+        </p>
+      </div>
+      <form class="typed" id="typed">
+        <div class="field">
+          <label for="typed-input">Or type the order</label>
+          <input id="typed-input" type="text" placeholder="table five ek paneer tikka masala" maxlength="500" autocomplete="off" enterkeyhint="send">
+        </div>
+        <button class="btn" type="submit">Go</button>
+      </form>
+      <div class="selects">
+        <div class="field">
+          <label for="lang">Speech language</label>
+          <select id="lang">
+            <option value="hi-IN">Hindi / Hinglish</option>
+            <option value="en-IN">English (India)</option>
+            <option value="mr-IN">Marathi</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="demo">No microphone?</label>
+          <select id="demo"><option value="">Try a sample sentence</option></select>
+        </div>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <p class="heard" id="heard" aria-live="polite"></p>
+      <div id="review" aria-live="polite"></div>
+    </section>
+  </main>
+</body>
+</html>
