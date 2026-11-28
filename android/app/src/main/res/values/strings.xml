@@ -34,7 +34,7 @@
         \"relation\": [\"delegate_permission/common.handle_all_urls\"],
         \"target\": {
             \"namespace\": \"web\",
-            \"site\": \"https://set-your-otter-domain.invalid\"
+            \"site\": \"https://otter.pranavms4848.workers.dev\"
         }
     }]
     

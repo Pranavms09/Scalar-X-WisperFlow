@@ -15,3 +15,4 @@ android/local.properties
 *.idsig
 *.keystore
 *.jks
+brag-output/

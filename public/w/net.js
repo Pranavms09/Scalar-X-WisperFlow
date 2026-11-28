@@ -1,5 +1,5 @@
 // REST and live socket for the waiter app, talking to the existing backend exactly as the
-// website does: Bearer token on requests, ?token= on the socket (browsers cannot set socket headers).
+// website does: Bearer token on requests, the token as a subprotocol on the socket (browsers cannot set socket headers).
 import { getToken } from '/w/auth.js';
 import { apiUrl, wsUrl } from '/w/config.js';
 
@@ -24,7 +24,8 @@ export function live(onEvent) {
   };
   async function connect() {
     const token = await getToken();
-    const ws = new WebSocket(`${wsUrl('/api/ws')}${token ? `?token=${encodeURIComponent(token)}` : ''}`);
+    // Token as a subprotocol ("otter, <token>"), which the Worker reads; never in the URL, so it stays out of logs.
+    const ws = new WebSocket(wsUrl('/api/ws'), token ? ['otter', token] : []);
     ws.onopen = () => {
       delay = 1000;
       setBadge(true);

@@ -321,7 +321,10 @@ function setupMic() {
     rec.continuous = false;
     let finals = [];
     let failed = false;
-    const stopClip = config.review && window.MediaRecorder ? recordClip() : null;
+    // Phones give the mic to one user at a time: recording the clip starves speech recognition,
+    // so touch devices get a text-only Gemini check.
+    const canRecord = config.review && window.MediaRecorder && !matchMedia('(pointer: coarse)').matches;
+    const stopClip = canRecord ? recordClip() : null;
     rec.onresult = (e) => {
       finals = [];
       let interim = '';

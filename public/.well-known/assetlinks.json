@@ -1,11 +1,14 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "app.otter.waiter",
       "sha256_cert_fingerprints": [
-        "69:29:C3:DE:C4:E4:83:84:A7:E4:47:36:B5:1C:AF:AB:36:14:E9:AB:D5:FA:36:6A:D1:22:5A:7D:AF:C5:F6:CF"
+        "69:29:C3:DE:C4:E4:83:84:A7:E4:47:36:B5:1C:AF:AB:36:14:E9:AB:D5:FA:36:6A:D1:22:5A:7D:AF:C5:F6:CF",
+        "69:FB:5E:23:ED:5D:AC:99:A1:DC:55:84:E5:A7:0A:77:BA:C6:69:80:83:C9:D8:94:97:7B:56:06:C1:05:85:AC"
       ]
     }
   }

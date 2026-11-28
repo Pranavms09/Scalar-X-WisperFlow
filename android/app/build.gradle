@@ -22,17 +22,17 @@ plugins {
 
 def twaManifest = [
     applicationId: 'app.otter.waiter',
-    hostName: 'set-your-otter-domain.invalid', // The domain being opened in the TWA.
+    hostName: 'otter.pranavms4848.workers.dev', // The domain being opened in the TWA.
     launchUrl: '/w/', // The start path for the TWA. Must be relative to the domain.
     name: 'Otter Waiter', // The application name.
     launcherName: 'Otter', // The name shown on the Android Launcher.
-    themeColor: '#F7F6F3', // The color used for the status bar.
-    themeColorDark: '#111111', // The color used for the dark status bar.
-    navigationColor: '#FFFFFF', // The color used for the navigation bar.
-    navigationColorDark: '#111111', // The color used for the dark navbar.
-    navigationDividerColor: '#EAEAEA', // The navbar divider color.
-    navigationDividerColorDark: '#111111', // The dark navbar divider color.
-    backgroundColor: '#F7F6F3', // The color used for the splash screen background.
+    themeColor: '#F5F0E6', // The color used for the status bar.
+    themeColorDark: '#1B1916', // The color used for the dark status bar.
+    navigationColor: '#FAF7F2', // The color used for the navigation bar.
+    navigationColorDark: '#1B1916', // The color used for the dark navbar.
+    navigationDividerColor: '#E2DACB', // The navbar divider color.
+    navigationDividerColorDark: '#1B1916', // The dark navbar divider color.
+    backgroundColor: '#F5F0E6', // The color used for the splash screen background.
     enableNotifications: false, // Set to true to enable notification delegation.
     // Every shortcut must include the following fields:
     // - name: String that will show up in the shortcut.
@@ -76,12 +76,12 @@ android {
             // The URL the Web Manifest for the Progressive Web App that the TWA points to. This
             // is used by Chrome OS and Meta Quest to open the Web version of the PWA instead of
             // the TWA, as it will probably give a better user experience for non-mobile devices.
-            resValue "string", "webManifestUrl", 'https://set-your-otter-domain.invalid/w/manifest.webmanifest'
+            resValue "string", "webManifestUrl", 'http://localhost:8790/w/manifest.webmanifest'
         
 
         
             // This is used by Meta Quest.
-            resValue "string", "fullScopeUrl", 'https://set-your-otter-domain.invalid/w/'
+            resValue "string", "fullScopeUrl", 'https://otter.pranavms4848.workers.dev/w/'
         
 
         
