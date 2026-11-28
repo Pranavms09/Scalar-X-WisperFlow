@@ -1,7 +1,7 @@
 // Otter Worker: REST API under /api, WebSocket at /api/ws, static frontend from ./public (assets).
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { authConfig, verifyUser } from './auth.js';
+import { authConfig, verifyUser, checkWaiter } from './auth.js';
 import { parse, score } from './parser/index.js';
 import { seedStatements, demoOrderStatements, RESTAURANT } from './seed.js';
 import * as orders from './orders.js';
@@ -39,6 +39,12 @@ app.use('/api/*', async (c, next) => {
   await next();
 });
 
+// Waiter actions also need the signed-in account on WAITER_EMAILS. Other routes are unchanged.
+const waiterOnly = async (c, next) => {
+  checkWaiter(c.env, c.get('user'));
+  await next();
+};
+
 const actor = (c) => c.get('user').email ?? c.get('user').uid;
 const hub = (env) => env.HUB.get(env.HUB.idFromName(`restaurant-${orders.RESTAURANT_ID}`));
 
@@ -68,7 +74,7 @@ app.get('/api/tables', async (c) => c.json(await orders.listTables(c.env.DB)));
 app.get('/api/orders', async (c) => c.json(await orders.activeOrders(c.env.DB)));
 app.get('/api/orders/:id', async (c) => c.json(await orders.getOrder(c.env.DB, idParam(c))));
 
-app.post('/api/parse', async (c) => {
+app.post('/api/parse', waiterOnly, async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const texts = [body.transcript, ...(Array.isArray(body.alternatives) ? body.alternatives : [])]
     .filter((t) => typeof t === 'string' && t.length <= 500)
@@ -85,9 +91,9 @@ app.post('/api/parse', async (c) => {
   return c.json({ ...best, openOrderId: open?.id ?? null });
 });
 
-app.post('/api/orders/confirm', async (c) => publish(c, await orders.confirmOrder(c.env.DB, await c.req.json(), actor(c))));
+app.post('/api/orders/confirm', waiterOnly, async (c) => publish(c, await orders.confirmOrder(c.env.DB, await c.req.json(), actor(c))));
 
-app.post('/api/orders/:id/changes', async (c) =>
+app.post('/api/orders/:id/changes', waiterOnly, async (c) =>
   publish(c, await orders.applyChanges(c.env.DB, idParam(c), await c.req.json(), actor(c))));
 
 app.post('/api/orders/:id/status', async (c) => {

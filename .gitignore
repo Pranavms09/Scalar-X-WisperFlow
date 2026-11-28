@@ -4,3 +4,14 @@ node_modules/
 .env
 data/
 *.log
+
+# Android (TWA) build output and signing material. The keystore lives in ~/.otter/, never here.
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+*.aab
+*.idsig
+*.keystore
+*.jks
